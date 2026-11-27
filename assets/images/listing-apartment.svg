@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title">
+  <title id="title">Illustration d’un appartement à Douala</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f7c6a6"/><stop offset="1" stop-color="#ffe9cf"/></linearGradient>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#fff8ee"/><stop offset="1" stop-color="#ead2be"/></linearGradient>
+  </defs>
+  <rect width="800" height="480" fill="url(#sky)"/>
+  <circle cx="681" cy="82" r="47" fill="#fff3d9" opacity=".9"/>
+  <path d="M0 319c116-38 200-17 294 15 98 34 174 21 266-2 89-23 163-13 240 15v133H0Z" fill="#91a678"/>
+  <path d="M78 157h578l38 35v216H69V189Z" fill="url(#wall)" stroke="#9a5741" stroke-width="9"/>
+  <path d="M44 163 387 67l337 94-20 35-317-83-325 82Z" fill="#b76742"/>
+  <path d="M66 170 387 80l316 87" fill="none" stroke="#7d3a31" stroke-width="13" stroke-linecap="round"/>
+  <rect x="123" y="215" width="170" height="107" rx="5" fill="#e4f1e4" stroke="#714b4a" stroke-width="10"/>
+  <path d="M207 218v100M127 267h162" stroke="#714b4a" stroke-width="8"/>
+  <rect x="341" y="215" width="170" height="107" rx="5" fill="#dce8e4" stroke="#714b4a" stroke-width="10"/>
+  <path d="M426 218v100M345 267h162" stroke="#714b4a" stroke-width="8"/>
+  <rect x="553" y="216" width="69" height="151" rx="4" fill="#f4c191" stroke="#714b4a" stroke-width="9"/>
+  <circle cx="607" cy="292" r="5" fill="#74163a"/>
+  <rect x="135" y="345" width="75" height="63" fill="#f0bf88"/>
+  <rect x="240" y="345" width="75" height="63" fill="#e3b888"/>
+  <rect x="345" y="345" width="75" height="63" fill="#f5d5a9"/>
+  <path d="M0 423h800" stroke="#76563f" stroke-width="12"/>
+  <path d="M680 355c-18-76 13-119 49-171m-50 124c-32-38-50-43-83-38m85 5c26-38 49-48 81-50m-83 81c36-16 63-11 96 4" fill="none" stroke="#556b35" stroke-width="13" stroke-linecap="round"/>
+  <path d="M704 414c-10-23-9-43-2-62h42c8 19 8 39-2 62Z" fill="#b9634a"/>
+  <path d="M83 433c33-22 65-22 98 0m32 0c32-19 65-19 98 0" fill="none" stroke="#d76535" stroke-width="7" stroke-linecap="round"/>
+</svg>

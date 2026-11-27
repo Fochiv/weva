@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title">
+  <title id="title">Illustration d’une salle de mariage</title>
+  <defs><linearGradient id="wall" x2="0" y2="1"><stop stop-color="#fae3cf"/><stop offset="1" stop-color="#fff8ed"/></linearGradient></defs>
+  <rect width="800" height="480" fill="url(#wall)"/>
+  <path d="M0 379h800v101H0z" fill="#d6b999"/>
+  <path d="M75 145h650v235H75z" fill="#fff9f0" stroke="#a66852" stroke-width="9"/>
+  <path d="M70 149c80-51 162-51 244 0m0 0c79-50 161-50 243 0m0 0c54-40 111-40 168 0" fill="none" stroke="#e5a17d" stroke-width="15"/>
+  <path d="M135 206h118v170H135zm411 0h118v170H546z" fill="#e8ede2" stroke="#a56550" stroke-width="8"/>
+  <path d="M192 208v165m410-165v165" stroke="#a56550" stroke-width="6"/>
+  <path d="M312 286c0-50 39-81 88-81s88 31 88 81v91H312Z" fill="#f4d6be"/>
+  <path d="M333 287c0-37 29-61 67-61s67 24 67 61" fill="none" stroke="#d76535" stroke-width="12"/>
+  <path d="M354 286c8 22 24 33 46 33 25 0 41-12 49-33" fill="none" stroke="#74163a" stroke-width="8"/>
+  <g fill="#f29a7e"><circle cx="158" cy="115" r="12"/><circle cx="204" cy="91" r="9"/><circle cx="247" cy="119" r="11"/><circle cx="566" cy="104" r="12"/><circle cx="608" cy="82" r="9"/><circle cx="652" cy="112" r="11"/></g>
+  <path d="M96 380h608" stroke="#9e765b" stroke-width="9"/>
+  <g fill="#556b35"><ellipse cx="108" cy="420" rx="45" ry="17"/><ellipse cx="694" cy="420" rx="45" ry="17"/></g>
+  <g fill="#fff4e8"><circle cx="108" cy="397" r="17"/><circle cx="694" cy="397" r="17"/></g>
+  <g fill="#d76535"><circle cx="108" cy="397" r="7"/><circle cx="694" cy="397" r="7"/></g>
+</svg>

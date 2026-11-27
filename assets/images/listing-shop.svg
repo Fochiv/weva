@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title">
+  <title id="title">Illustration d’une boutique à Douala</title>
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f7d4b5"/><stop offset="1" stop-color="#fff0d8"/></linearGradient></defs>
+  <rect width="800" height="480" fill="url(#sky)"/>
+  <path d="M0 374h800v106H0z" fill="#cbb79e"/>
+  <path d="M107 133h580v257H107z" fill="#f8eddd" stroke="#8e5845" stroke-width="10"/>
+  <path d="m82 137 45-73h541l46 73Z" fill="#74163a"/>
+  <path d="M104 144h591v46H104z" fill="#f3a581"/>
+  <path d="M128 146h76v42h-76m112-42h76v42h-76m112-42h76v42h-76m112-42h76v42h-76" fill="#d76535"/>
+  <rect x="150" y="209" width="225" height="139" fill="#dce9e6" stroke="#744f48" stroke-width="9"/>
+  <path d="M263 213v131M154 278h217" stroke="#744f48" stroke-width="7"/>
+  <rect x="424" y="207" width="193" height="183" fill="#fff4e8" stroke="#744f48" stroke-width="9"/>
+  <path d="M457 249h126v141H457z" fill="#9f5b47"/>
+  <path d="M478 274h83v116h-83z" fill="#e9c38f"/>
+  <path d="M485 299h70m-70 30h70m-70 30h70" stroke="#8a563e" stroke-width="6"/>
+  <path d="M0 414h800" stroke="#826c55" stroke-width="9"/>
+  <path d="M35 399c22-59 42-84 70-101m-65 48c-22-30-39-39-62-42m75 6c27-25 49-34 72-33" fill="none" stroke="#536d39" stroke-width="12" stroke-linecap="round"/>
+  <path d="M46 419c7-32 22-49 47-54 22 6 37 23 44 54Z" fill="#a85d48"/>
+  <path d="M658 409c22-29 50-38 84-23" fill="none" stroke="#697d4c" stroke-width="14" stroke-linecap="round"/>
+</svg>

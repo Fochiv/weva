@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title">
+  <title id="title">Illustration d’une maison familiale</title>
+  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#dcebef"/><stop offset="1" stop-color="#f6e6ce"/></linearGradient></defs>
+  <rect width="800" height="480" fill="url(#sky)"/>
+  <circle cx="649" cy="84" r="43" fill="#fff5d9"/>
+  <path d="M0 303c113-39 193-28 287 8 116 44 174 15 260-6 100-25 178-9 253 17v158H0Z" fill="#89a36b"/>
+  <path d="m207 208 193-133 196 134v210H207Z" fill="#fff7ea" stroke="#ad6849" stroke-width="10" stroke-linejoin="round"/>
+  <path d="m177 214 223-155 224 156" fill="none" stroke="#a95c3e" stroke-width="29" stroke-linejoin="round"/>
+  <path d="M269 239h93v100h-93zM438 239h93v100h-93z" fill="#a8c5c2" stroke="#734c48" stroke-width="9"/>
+  <path d="M315 242v93m169-93v93M273 288h85m84 0h85" stroke="#734c48" stroke-width="7"/>
+  <path d="M360 317h80v101h-80z" fill="#74163a" stroke="#5b2434" stroke-width="8"/>
+  <circle cx="421" cy="369" r="5" fill="#f3bf89"/>
+  <path d="M0 402h800" stroke="#a78462" stroke-width="14"/>
+  <path d="M57 354c50-32 104-30 157 2-48 18-98 22-157-2Zm522-26c61-37 112-29 166 12-58 17-112 16-166-12Z" fill="#5c7a45"/>
+  <g fill="#d96d76"><circle cx="103" cy="348" r="10"/><circle cx="142" cy="360" r="8"/><circle cx="626" cy="342" r="9"/><circle cx="670" cy="354" r="11"/></g>
+  <path d="M70 423h660" stroke="#cfb28d" stroke-width="18" stroke-linecap="round"/>
+</svg>
