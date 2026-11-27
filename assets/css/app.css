@@ -1039,7 +1039,7 @@ textarea.form-control { min-height: 100px; }
     .auth-layout { grid-template-columns: 1fr; gap: 15px; }
     .auth-aside { min-height: 190px; padding: 21px; }
     .auth-aside h1 { max-width: 320px; margin-bottom: 6px; font-size: 2rem; }
-    .auth-aside > p:not(.eyebrow) { max-width: 320px; margin-bottom: 0; font-size: .82rem; }
+    .auth-aside > p:not(.eyebrow) { position: relative; z-index: 1; max-width: calc(100% - 60px); margin-bottom: 0; font-size: .82rem; }
     .auth-art { right: -15px; bottom: -35px; width: 115px; height: 105px; font-size: 2rem; }
     .auth-art span { bottom: 14px; font-size: .63rem; }
     .auth-card { border-radius: 18px 6px; padding: 18px; }

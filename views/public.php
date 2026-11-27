@@ -156,10 +156,54 @@ if ($page === 'home'): ?>
         </div>
     </section>
 
+<?php elseif ($page === 'register-user'): ?>
+    <section class="container page-section auth-layout">
+        <div class="auth-aside">
+            <p class="eyebrow"><?= e($isEnglish ? 'FIND YOUR NEXT SPACE' : 'TROUVEZ VOTRE PROCHAIN ESPACE') ?></p>
+            <h1><?= e(t('auth.userRegisterTitle')) ?></h1>
+            <p><?= e(t('auth.userRegisterHint')) ?></p>
+            <div class="auth-art"><?= icon('heart-fill') ?><span><?= e(t('brand.tagline')) ?></span></div>
+        </div>
+        <div class="auth-card">
+            <div class="auth-card-heading"><h2><?= e(t('auth.userRegisterTitle')) ?></h2><p><?= e(t('auth.userRegisterHint')) ?></p></div>
+            <form data-demo-form data-success="<?= e(t('auth.userRegisterDemo')) ?>">
+                <div class="form-grid-two">
+                    <label class="form-label"><?= e(t('auth.firstName')) ?><input class="form-control" autocomplete="given-name" required></label>
+                    <label class="form-label"><?= e(t('auth.lastName')) ?><input class="form-control" autocomplete="family-name" required></label>
+                </div>
+                <label class="form-label"><?= e(t('auth.phone')) ?><div class="phone-input"><span>+237</span><input type="tel" autocomplete="tel" placeholder="6 00 00 00 00" required></div><small><?= e(t('auth.sms')) ?></small></label>
+                <label class="form-label"><?= e(t('auth.email')) ?><input class="form-control" type="email" autocomplete="email"></label>
+                <label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" type="password" autocomplete="new-password" required></label>
+                <label class="check-line"><input type="checkbox" required> <?= e(t('auth.terms')) ?></label>
+                <button class="button button--primary button--full" type="submit"><?= e(t('auth.createUserAccount')) ?></button>
+            </form>
+            <p class="auth-switch"><?= e(t('auth.professionalSignupPrompt')) ?> <a href="<?= e(page_url('register')) ?>"><?= e(t('auth.professionalSignupLink')) ?></a></p>
+        </div>
+    </section>
+
+<?php elseif ($page === 'forgot-password'): ?>
+    <section class="container page-section auth-layout">
+        <div class="auth-aside">
+            <p class="eyebrow"><?= e($isEnglish ? 'ACCOUNT ACCESS' : 'ACCÈS AU COMPTE') ?></p>
+            <h1><?= e(t('auth.forgotTitle')) ?></h1>
+            <p><?= e(t('auth.forgotHint')) ?></p>
+            <div class="auth-art"><?= icon('lock-fill') ?><span><?= e(t('brand.tagline')) ?></span></div>
+        </div>
+        <div class="auth-card">
+            <div class="auth-card-heading"><h2><?= e(t('auth.forgotTitle')) ?></h2><p><?= e(t('auth.forgotHint')) ?></p></div>
+            <form data-demo-form data-success="<?= e(t('auth.resetDemoSuccess')) ?>">
+                <label class="form-label"><?= e(t('auth.resetField')) ?><input class="form-control" type="text" autocomplete="username" required></label>
+                <div class="notice notice--soft"><p><?= e(t('auth.resetDemoNote')) ?></p></div>
+                <button class="button button--primary button--full" type="submit"><?= e(t('auth.resetSubmit')) ?></button>
+            </form>
+            <p class="auth-switch"><a href="<?= e(page_url('login')) ?>"><?= e(t('auth.backToLogin')) ?></a></p>
+        </div>
+    </section>
+
 <?php elseif ($page === 'login' || $page === 'register'): ?>
     <section class="container page-section auth-layout"><div class="auth-aside"><p class="eyebrow"><?= e($isEnglish ? 'A SPACE TO CALL YOURS' : 'UN ESPACE À VOUS') ?></p><h1><?= e($page === 'login' ? t('auth.loginTitle') : t('auth.registerTitle')) ?></h1><p><?= e($page === 'login' ? t('auth.loginHint') : t('auth.registerHint')) ?></p><div class="auth-art"><?= icon('house-heart-fill') ?><span><?= e(t('brand.tagline')) ?></span></div></div>
-        <div class="auth-card"><?php if ($page === 'login'): ?><div class="auth-card-heading"><h2><?= e(t('nav.login')) ?></h2><p><?= e(t('auth.loginHint')) ?></p></div><form data-demo-form data-success="<?= e($isEnglish ? 'Demo sign-in — authentication is not connected yet.' : 'Connexion de démonstration — l’authentification n’est pas encore reliée.') ?>"><label class="form-label"><?= e(t('auth.phone')) ?><div class="phone-input"><span>+237</span><input type="tel" autocomplete="tel" placeholder="6 00 00 00 00" required></div></label><label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" type="password" autocomplete="current-password" required></label><div class="form-between"><a href="#" data-toast="<?= e($isEnglish ? 'Password reset will be added with the backend.' : 'La réinitialisation sera ajoutée avec le backend.') ?>"><?= e(t('auth.forgot')) ?></a></div><button class="button button--primary button--full" type="submit"><?= e(t('nav.login')) ?> <?= icon('arrow-right') ?></button></form><div class="auth-divider"><span><?= e(t('auth.or')) ?></span></div><p class="auth-switch"><?= e($isEnglish ? 'New to Weva?' : 'Nouveau sur Weva ?') ?> <a href="<?= e(page_url('register')) ?>"><?= e($isEnglish ? 'Create an account' : 'Créer un compte') ?></a></p>
-            <?php else: ?><div class="step-dots"><span class="is-active"><?= e(t('auth.stepAccount')) ?></span><span><?= e(t('auth.stepProperty')) ?></span><span><?= e(t('auth.stepProof')) ?></span></div><form data-demo-form data-success="<?= e($isEnglish ? 'Account preview saved for this demo.' : 'Aperçu du compte enregistré pour cette démonstration.') ?>"><label class="form-label"><?= e(t('auth.role')) ?><select class="form-select"><option><?= e(t('auth.owner')) ?></option><option><?= e(t('auth.agent')) ?></option><option><?= e(t('auth.manager')) ?></option></select></label><div class="form-grid-two"><label class="form-label"><?= e(t('auth.firstName')) ?><input class="form-control" autocomplete="given-name" required></label><label class="form-label"><?= e(t('auth.lastName')) ?><input class="form-control" autocomplete="family-name" required></label></div><label class="form-label"><?= e(t('auth.phone')) ?><div class="phone-input"><span>+237</span><input type="tel" autocomplete="tel" placeholder="6 00 00 00 00" required></div><small><?= e(t('auth.sms')) ?></small></label><p class="form-hint"><?= icon('whatsapp') ?> <?= e(t('auth.whatsapp')) ?></p><label class="form-label"><?= e(t('auth.email')) ?><input class="form-control" type="email" autocomplete="email"></label><label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" type="password" autocomplete="new-password" required></label><label class="form-label"><?= e(t('auth.city')) ?><input class="form-control" value="Douala"></label><div class="notice notice--soft"><div><strong><?= e(t('auth.next')) ?></strong><p><?= e(t('auth.nextText')) ?></p></div></div><label class="check-line"><input type="checkbox" required> <?= e(t('auth.terms')) ?></label><button class="button button--primary button--full" type="submit"><?= e($isEnglish ? 'Create my account' : 'Créer mon compte') ?></button></form><?php endif; ?></div>
+        <div class="auth-card"><?php if ($page === 'login'): ?><div class="auth-card-heading"><h2><?= e(t('nav.login')) ?></h2><p><?= e(t('auth.loginHint')) ?></p></div><form data-demo-form data-success="<?= e($isEnglish ? 'Demo sign-in — authentication is not connected yet.' : 'Connexion de démonstration — l’authentification n’est pas encore reliée.') ?>"><label class="form-label"><?= e(t('auth.phone')) ?><div class="phone-input"><span>+237</span><input type="tel" autocomplete="tel" placeholder="6 00 00 00 00" required></div></label><label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" type="password" autocomplete="current-password" required></label><div class="form-between"><a href="<?= e(page_url('forgot-password')) ?>"><?= e(t('auth.forgot')) ?></a></div><button class="button button--primary button--full" type="submit"><?= e(t('nav.login')) ?> <?= icon('arrow-right') ?></button></form><div class="auth-divider"><span><?= e(t('auth.or')) ?></span></div><p class="auth-switch"><?= e($isEnglish ? 'New to Weva?' : 'Nouveau sur Weva ?') ?> <a href="<?= e(page_url('register-user')) ?>"><?= e(t('auth.userSignupLink')) ?></a></p>
+            <?php else: ?><div class="step-dots"><span class="is-active"><?= e(t('auth.stepAccount')) ?></span><span><?= e(t('auth.stepProperty')) ?></span><span><?= e(t('auth.stepProof')) ?></span></div><form data-demo-form data-success="<?= e($isEnglish ? 'Professional account preview saved for this demo.' : 'Aperçu du compte professionnel enregistré pour cette démonstration.') ?>"><label class="form-label"><?= e(t('auth.role')) ?><select class="form-select"><option><?= e(t('auth.owner')) ?></option><option><?= e(t('auth.agent')) ?></option></select></label><div class="form-grid-two"><label class="form-label"><?= e(t('auth.firstName')) ?><input class="form-control" autocomplete="given-name" required></label><label class="form-label"><?= e(t('auth.lastName')) ?><input class="form-control" autocomplete="family-name" required></label></div><label class="form-label"><?= e(t('auth.phone')) ?><div class="phone-input"><span>+237</span><input type="tel" autocomplete="tel" placeholder="6 00 00 00 00" required></div><small><?= e(t('auth.sms')) ?></small></label><p class="form-hint"><?= icon('whatsapp') ?> <?= e(t('auth.whatsapp')) ?></p><label class="form-label"><?= e(t('auth.email')) ?><input class="form-control" type="email" autocomplete="email"></label><label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" type="password" autocomplete="new-password" required></label><label class="form-label"><?= e(t('auth.city')) ?><input class="form-control" value="Douala"></label><div class="notice notice--soft"><div><strong><?= e(t('auth.next')) ?></strong><p><?= e(t('auth.nextText')) ?></p></div></div><label class="check-line"><input type="checkbox" required> <?= e(t('auth.terms')) ?></label><button class="button button--primary button--full" type="submit"><?= e($isEnglish ? 'Create my account' : 'Créer mon compte') ?></button></form><p class="auth-switch"><?= e(t('auth.userSignupPrompt')) ?> <a href="<?= e(page_url('register-user')) ?>"><?= e(t('auth.userSignupLink')) ?></a></p><?php endif; ?></div>
     </section>
 
 <?php elseif ($page === 'agents'): ?>

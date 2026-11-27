@@ -1,7 +1,7 @@
-const CACHE_NAME = "weva-static-v3";
+const CACHE_NAME = "weva-static-v4";
 const STATIC_ASSETS = [
-  "/assets/css/app.css?v=2",
-  "/assets/js/app.js?v=2",
+  "/assets/css/app.css?v=3",
+  "/assets/js/app.js?v=3",
   "/assets/icons/weva-192.png",
   "/assets/icons/weva-512.png"
 ];
@@ -25,7 +25,7 @@ self.addEventListener("fetch", (event) => {
 
   // Never store page HTML, admin pages, form submissions, or any future private response.
   const publicStaticAsset = /^\/assets\/(css|js|icons)\/|^\/assets\/images\/listing-[a-z-]+\.svg$/;
-  const versionedCodeAsset = /^\?v=2$/.test(url.search) && /^\/assets\/(css|js)\//.test(url.pathname);
+  const versionedCodeAsset = /^\?v=3$/.test(url.search) && /^\/assets\/(css|js)\//.test(url.pathname);
   if (request.mode === "navigate" || (url.search && !versionedCodeAsset) || url.pathname.startsWith("/admin/") || !publicStaticAsset.test(url.pathname)) return;
 
   event.respondWith(

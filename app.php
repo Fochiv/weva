@@ -12,7 +12,7 @@ $copy = require __DIR__ . '/i18n/' . ($locale === 'en' ? 'en' : 'fr') . '.php';
 
 $publicPages = [
     'home', 'explore', 'listing', 'request', 'requests', 'favorites', 'compare',
-    'login', 'register', 'agents', 'notifications', 'dashboard', 'pricing',
+    'login', 'register', 'register-user', 'forgot-password', 'agents', 'notifications', 'dashboard', 'pricing',
     'publish', 'publish-location', 'publish-details', 'publish-photos',
     'publish-tour', 'publish-documents', 'photo-guide', 'owner-requests',
     'owner-listings', 'wallet', 'settings', 'profile', 'edit-listing',

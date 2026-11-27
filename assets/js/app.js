@@ -205,7 +205,7 @@
             card.hidden = !(categoryMatches && textMatches);
             if (!card.hidden) visible++;
         });
-        if (listingContainer && sortSelect?.value !== "recommended") {
+        if (listingContainer && sortSelect && sortSelect.value !== "recommended") {
             const direction = sortSelect.value === "price-desc" ? -1 : 1;
             [...originalOrder].sort((a, b) => (Number(a.dataset.price) - Number(b.dataset.price)) * direction)
                 .forEach((card) => listingContainer.append(card));
