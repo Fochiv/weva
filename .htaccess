@@ -1,10 +1,5 @@
 Options -Indexes
 
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteRule ^$ /fr/ [R=302,L]
-</IfModule>
-
 <FilesMatch "^(pyproject\.toml|uv\.lock)$">
     Require all denied
 </FilesMatch>

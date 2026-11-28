@@ -20,24 +20,69 @@ function t(string $key): string
     return is_string($value) ? $value : $key;
 }
 
+function app_base_path(): string
+{
+    static $basePath = null;
+    if ($basePath !== null) {
+        return $basePath;
+    }
+
+    $projectRoot = realpath(__DIR__ . '/..');
+    $documentRoot = realpath((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    if ($projectRoot !== false && $documentRoot !== false) {
+        $projectPath = rtrim(str_replace('\\', '/', $projectRoot), '/');
+        $documentPath = rtrim(str_replace('\\', '/', $documentRoot), '/');
+
+        if (strcasecmp($projectPath, $documentPath) === 0) {
+            return $basePath = '';
+        }
+
+        $documentPrefix = rtrim($documentPath, '/') . '/';
+        if (strncasecmp($projectPath, $documentPrefix, strlen($documentPrefix)) === 0) {
+            return $basePath = '/' . trim(substr($projectPath, strlen($documentPrefix)), '/');
+        }
+    }
+
+    $scriptName = str_replace('\\', '/', (string) (parse_url((string) ($_SERVER['SCRIPT_NAME'] ?? ''), PHP_URL_PATH) ?? ''));
+    foreach ([
+        '/admin/fr/index.php', '/admin/en/index.php', '/admin/login.php', '/admin/index.php',
+        '/fr/index.php', '/en/index.php', '/index.php',
+    ] as $suffix) {
+        if (strlen($scriptName) >= strlen($suffix) && strcasecmp(substr($scriptName, -strlen($suffix)), $suffix) === 0) {
+            $prefix = substr($scriptName, 0, -strlen($suffix));
+            $prefix = trim($prefix, '/');
+            return $basePath = $prefix === '' ? '' : '/' . $prefix;
+        }
+    }
+
+    return $basePath = '';
+}
+
+function base_url(string $path = ''): string
+{
+    $path = ltrim($path, '/');
+    $basePath = app_base_path();
+    return $basePath . ($path === '' ? '/' : '/' . $path);
+}
+
 function page_url(string $page, ?string $language = null): string
 {
     global $locale, $isAdmin;
     $language ??= $locale;
-    $prefix = $isAdmin ? '/admin/' . $language . '/' : '/' . $language . '/';
+    $prefix = base_url(($isAdmin ? 'admin/' : '') . $language . '/');
     return $prefix . '?p=' . rawurlencode($page);
 }
 
 function switch_language_url(string $language): string
 {
     global $page, $isAdmin;
-    $prefix = $isAdmin ? '/admin/' . $language . '/' : '/' . $language . '/';
+    $prefix = base_url(($isAdmin ? 'admin/' : '') . $language . '/');
     return $prefix . '?p=' . rawurlencode($page);
 }
 
 function asset(string $path): string
 {
-    return '/assets/' . ltrim($path, '/');
+    return base_url('assets/' . ltrim($path, '/'));
 }
 
 function localized(array $values): string

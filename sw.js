@@ -1,9 +1,11 @@
 const CACHE_NAME = "weva-static-v4";
+const APP_BASE = new URL(".", self.location).pathname.replace(/\/$/, "");
+const assetUrl = (path) => `${APP_BASE}${path}`;
 const STATIC_ASSETS = [
-  "/assets/css/app.css?v=3",
-  "/assets/js/app.js?v=3",
-  "/assets/icons/weva-192.png",
-  "/assets/icons/weva-512.png"
+  `${assetUrl("/assets/css/app.css")}?v=3`,
+  `${assetUrl("/assets/js/app.js")}?v=3`,
+  assetUrl("/assets/icons/weva-192.png"),
+  assetUrl("/assets/icons/weva-512.png")
 ];
 
 self.addEventListener("install", (event) => {
@@ -24,9 +26,15 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   // Never store page HTML, admin pages, form submissions, or any future private response.
-  const publicStaticAsset = /^\/assets\/(css|js|icons)\/|^\/assets\/images\/listing-[a-z-]+\.svg$/;
-  const versionedCodeAsset = /^\?v=3$/.test(url.search) && /^\/assets\/(css|js)\//.test(url.pathname);
-  if (request.mode === "navigate" || (url.search && !versionedCodeAsset) || url.pathname.startsWith("/admin/") || !publicStaticAsset.test(url.pathname)) return;
+  const staticDirectories = ["css", "js", "icons"].map((directory) => assetUrl(`/assets/${directory}/`));
+  const imagesPrefix = assetUrl("/assets/images/");
+  const imageName = url.pathname.startsWith(imagesPrefix) ? url.pathname.slice(imagesPrefix.length) : "";
+  const publicStaticAsset = staticDirectories.some((prefix) => url.pathname.startsWith(prefix))
+    || (/^listing-[a-z-]+\.svg$/.test(imageName));
+  const versionedCodeAsset = url.search === "?v=3"
+    && [assetUrl("/assets/css/app.css"), assetUrl("/assets/js/app.js")].includes(url.pathname);
+  const adminPrefix = assetUrl("/admin/");
+  if (request.mode === "navigate" || (url.search && !versionedCodeAsset) || url.pathname.startsWith(adminPrefix) || !publicStaticAsset) return;
 
   event.respondWith(
     caches.match(request).then((cached) => cached || fetch(request).then((response) => {

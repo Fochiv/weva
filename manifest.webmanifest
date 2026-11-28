@@ -1,17 +1,17 @@
 {
-  "id": "/fr/",
+  "id": "./fr/",
   "name": "WEVA — Trouvez votre place",
   "short_name": "WEVA",
   "description": "Découvrez des espaces pour habiter, séjourner, travailler et célébrer au Cameroun.",
   "lang": "fr",
-  "start_url": "/fr/",
-  "scope": "/",
+  "start_url": "./fr/",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#FFF4E8",
   "theme_color": "#74163A",
   "icons": [
-    { "src": "/assets/icons/weva-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/assets/icons/weva-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "./assets/icons/weva-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./assets/icons/weva-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

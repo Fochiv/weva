@@ -13,7 +13,7 @@ if ($page === 'login'): ?>
                 <button class="button button--primary button--full" type="submit"><?= e($isEnglish ? 'Open the demo' : 'Ouvrir la démonstration') ?> <?= icon('arrow-right') ?></button>
             </form>
             <div class="notice notice--peach"><?= icon('info-circle') ?> <?= e(t('admin.demoNotice')) ?></div>
-            <a class="text-link centered-link" href="/<?= e($locale) ?>/"><?= icon('arrow-left') ?> <?= e($isEnglish ? 'Return to public site' : 'Retour au site public') ?></a>
+            <a class="text-link centered-link" href="<?= e(base_url($locale . '/')) ?>"><?= icon('arrow-left') ?> <?= e($isEnglish ? 'Return to public site' : 'Retour au site public') ?></a>
         </div>
     </section>
 <?php else: ?>

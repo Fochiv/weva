@@ -1,6 +1,7 @@
 (() => {
     const toastRegion = document.querySelector("[data-toast-region]");
     const lang = document.body.dataset.locale === "en" ? "en" : "fr";
+    const basePath = document.body.dataset.basePath || "";
     const toastDefault = lang === "en" ? "Done in this demo." : "Action effectuée dans cette démonstration.";
 
     function showToast(message = toastDefault) {
@@ -87,7 +88,7 @@
         tray.querySelector("strong").textContent = lang === "en" ? `Compare ${count} spaces` : `Comparer ${count} espaces`;
         tray.querySelector("span").textContent = lang === "en" ? "See rent, move-in costs and amenities side by side." : "Comparez loyers, coûts d’entrée et équipements.";
         const link = tray.querySelector("a");
-        link.href = `/${lang}/?p=compare`;
+        link.href = `${basePath}/${lang}/?p=compare`;
         link.textContent = lang === "en" ? "Compare →" : "Comparer →";
     }
     updateCompareTray(readIds(compareKey).length);
@@ -279,6 +280,6 @@
     });
 
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-        window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+        window.addEventListener("load", () => navigator.serviceWorker.register(`${basePath}/sw.js`).catch(() => {}));
     }
 })();

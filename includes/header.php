@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#74163A">
     <meta name="description" content="<?= e(t('meta.description')) ?>">
     <title><?= e($documentTitle) ?></title>
-    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="manifest" href="<?= e(base_url('manifest.webmanifest')) ?>">
     <link rel="icon" href="<?= e(asset('icons/weva-192.png')) ?>" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="<?= e(asset('css/app.css')) ?>?v=3" rel="stylesheet">
 </head>
-<body class="<?= $isAdmin ? 'admin-body' : 'public-body' ?>" data-locale="<?= e($locale) ?>">
+<body class="<?= $isAdmin ? 'admin-body' : 'public-body' ?>" data-locale="<?= e($locale) ?>" data-base-path="<?= e(app_base_path()) ?>">
 <?php if ($isAdmin): ?>
     <header class="admin-topbar">
         <a class="brand-mark" href="<?= e(page_url('dashboard')) ?>"><span class="brand-symbol"><?= icon('house-heart-fill') ?></span><span>WEVA <small><?= e(t('admin.workspace')) ?></small></span></a>
