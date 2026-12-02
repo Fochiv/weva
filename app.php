@@ -6,6 +6,8 @@ $isAdmin ??= false;
 
 require __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/listings.php';
+require_once __DIR__ . '/includes/listing-media.php';
 auth_start_session();
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
@@ -83,6 +85,106 @@ if ($isAdmin) {
     if (isset($protectedPageRoles[$page])) {
         auth_require_roles($protectedPageRoles[$page], $locale);
     }
+}
+
+if (!$isAdmin && $page === 'photo-guide') {
+    $photoListingId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+    auth_redirect_to_page(
+        $photoListingId !== false && $photoListingId !== null && $photoListingId > 0 ? 'publish-photos' : 'publish',
+        $locale,
+        false,
+        $photoListingId !== false && $photoListingId !== null && $photoListingId > 0 ? ['id' => (int) $photoListingId] : []
+    );
+}
+
+$authUser = auth_current_user();
+listing_handle_post($page, $locale, $authUser, $isAdmin);
+
+$listingFilters = [
+    'q' => is_string($_GET['q'] ?? null) ? $_GET['q'] : '',
+    'category' => is_string($_GET['category'] ?? null) ? $_GET['category'] : '',
+    'min_price' => is_string($_GET['min_price'] ?? null) ? $_GET['min_price'] : '',
+    'max_price' => is_string($_GET['max_price'] ?? null) ? $_GET['max_price'] : '',
+    'sort' => is_string($_GET['sort'] ?? null) ? $_GET['sort'] : 'recommended',
+    'verified' => (($_GET['verified'] ?? '') === '1'),
+];
+$listingCategories = listing_categories();
+$listingTypes = listing_types();
+$listings = listing_search($listingFilters);
+$featured = listing_search(['sort' => 'recommended'], 3);
+$myListings = [];
+$myListingCounts = ['total' => 0, 'available' => 0, 'draft' => 0, 'hidden' => 0, 'rented' => 0];
+$listingDetail = null;
+$listingDetailImages = [];
+$listingDetailAmenities = [];
+$managedListing = null;
+$managedListingImages = [];
+$managedListingDocuments = [];
+$managedListingAmenities = [];
+$selectedListings = [];
+$adminReviewListings = [];
+$adminListingCounts = ['total' => 0, 'published' => 0, 'pending' => 0, 'verified' => 0];
+$listingNotFound = false;
+
+if (is_array($authUser) && in_array((string) $authUser['role_code'], ['owner', 'agent'], true)) {
+    $myListings = listing_manager_list((int) $authUser['id']);
+    $myListingCounts = listing_count_by_status((int) $authUser['id']);
+}
+
+if ($page === 'home') {
+    $listings = $featured;
+}
+
+if ($page === 'listing') {
+    $listingId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+    if ($listingId !== false && $listingId !== null && $listingId > 0) {
+        if (is_array($authUser) && in_array((string) $authUser['role_code'], ['owner', 'agent'], true)) {
+            $listingDetail = listing_find_managed((int) $listingId, (int) $authUser['id']);
+        }
+        $listingDetail ??= listing_find_public((int) $listingId, true);
+    }
+    if ($listingDetail === null) {
+        $listingNotFound = true;
+        http_response_code(404);
+    } else {
+        $listingDetailImages = listing_images((int) $listingDetail['id']);
+        $amenityQuery = weva_db()->prepare(
+            'SELECT amenity_code, label_fr, label_en FROM listing_amenities
+             WHERE listing_id = ? ORDER BY id'
+        );
+        $amenityQuery->execute([(int) $listingDetail['id']]);
+        $listingDetailAmenities = $amenityQuery->fetchAll();
+    }
+}
+
+if (in_array($page, ['publish-location', 'publish-details', 'publish-photos', 'publish-tour', 'publish-documents', 'edit-listing', 'delete-listing'], true)) {
+    $listingId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+    if ($listingId !== false && $listingId !== null && $listingId > 0 && is_array($authUser)) {
+        $managedListing = listing_find_managed((int) $listingId, (int) $authUser['id']);
+        if ($managedListing !== null) {
+            $managedListingImages = listing_images((int) $managedListing['id']);
+            $managedListingDocuments = listing_documents((int) $managedListing['id']);
+            $amenityQuery = weva_db()->prepare(
+                'SELECT amenity_code FROM listing_amenities WHERE listing_id = ?'
+            );
+            $amenityQuery->execute([(int) $managedListing['id']]);
+            $managedListingAmenities = $amenityQuery->fetchAll(PDO::FETCH_COLUMN);
+        }
+    }
+    if ($managedListing === null) {
+        $listingNotFound = true;
+        http_response_code(404);
+    }
+}
+
+if ($page === 'compare') {
+    $rawIds = is_string($_GET['ids'] ?? null) ? $_GET['ids'] : '';
+    $selectedListings = listing_find_public_many(array_slice(explode(',', $rawIds), 0, 3));
+}
+
+if ($isAdmin && in_array($page, ['dashboard', 'listings', 'verifications'], true)) {
+    $adminReviewListings = listing_admin_review_list();
+    $adminListingCounts = listing_admin_counts();
 }
 
 $authFlash = auth_flash_take();

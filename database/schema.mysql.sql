@@ -94,6 +94,10 @@ CREATE TABLE IF NOT EXISTS listings (
     price_amount BIGINT UNSIGNED NOT NULL DEFAULT 0,
     currency CHAR(3) NOT NULL DEFAULT 'XAF',
     price_period VARCHAR(24) NOT NULL DEFAULT 'month',
+    advance_months SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    deposit_amount BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    agency_fee_amount BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    visit_fee_amount BIGINT UNSIGNED NOT NULL DEFAULT 0,
     status VARCHAR(24) NOT NULL DEFAULT 'draft',
     verification_status VARCHAR(24) NOT NULL DEFAULT 'unverified',
     availability_status VARCHAR(24) NOT NULL DEFAULT 'available',
@@ -115,7 +119,8 @@ CREATE TABLE IF NOT EXISTS listings (
     KEY idx_listings_status_category_created (status, category_id, created_at),
     KEY idx_listings_owner_status (owner_user_id, status),
     KEY idx_listings_agent_status (agent_user_id, status),
-    KEY idx_listings_price (price_amount)
+    KEY idx_listings_price (price_amount),
+    KEY idx_listings_verification_status (verification_status, status)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS listing_images (
@@ -376,6 +381,25 @@ INSERT IGNORE INTO listing_categories (code, label_fr, label_en, sort_order) VAL
     ('sejourner', 'Séjourner', 'Stay', 2),
     ('travailler', 'Travailler', 'Work', 3),
     ('celebrer', 'Célébrer', 'Celebrate', 4);
+
+INSERT IGNORE INTO listing_types (category_id, code, label_fr, label_en, sort_order)
+SELECT id, 'house', 'Maison entière', 'Entire house', 1 FROM listing_categories WHERE code = 'habiter';
+INSERT IGNORE INTO listing_types (category_id, code, label_fr, label_en, sort_order)
+SELECT id, 'apartment', 'Appartement', 'Apartment', 2 FROM listing_categories WHERE code = 'habiter';
+INSERT IGNORE INTO listing_types (category_id, code, label_fr, label_en, sort_order)
+SELECT id, 'studio', 'Studio', 'Studio', 3 FROM listing_categories WHERE code = 'habiter';
+INSERT IGNORE INTO listing_types (category_id, code, label_fr, label_en, sort_order)
+SELECT id, 'room', 'Chambre', 'Room', 4 FROM listing_categories WHERE code = 'habiter';
+INSERT IGNORE INTO listing_types (category_id, code, label_fr, label_en, sort_order)
+SELECT id, 'property-sale', 'Bien à vendre', 'Property for sale', 5 FROM listing_categories WHERE code = 'habiter';
+INSERT IGNORE INTO listing_types (category_id, code, label_fr, label_en, sort_order)
+SELECT id, 'furnished-stay', 'Meublé / court séjour', 'Furnished / short stay', 1 FROM listing_categories WHERE code = 'sejourner';
+INSERT IGNORE INTO listing_types (category_id, code, label_fr, label_en, sort_order)
+SELECT id, 'shop', 'Boutique', 'Shop', 1 FROM listing_categories WHERE code = 'travailler';
+INSERT IGNORE INTO listing_types (category_id, code, label_fr, label_en, sort_order)
+SELECT id, 'office', 'Bureau', 'Office', 2 FROM listing_categories WHERE code = 'travailler';
+INSERT IGNORE INTO listing_types (category_id, code, label_fr, label_en, sort_order)
+SELECT id, 'event-space', 'Salle événementielle', 'Event venue', 1 FROM listing_categories WHERE code = 'celebrer';
 
 INSERT IGNORE INTO pricing_rules (rule_code, label_fr, label_en, min_people, max_people, amount_per_person, currency, sort_order) VALUES
     ('first_contact_free', 'Premier contact accepté', 'First accepted contact', 1, 1, 0, 'XAF', 1),

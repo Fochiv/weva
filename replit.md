@@ -32,6 +32,6 @@ Hostinger uses the same MySQL schema. Supply connection settings through environ
 
 New pages should keep their French and English copy together in the page file where practical. The current prototype still uses the shared `i18n/fr.php` and `i18n/en.php` dictionaries; migrate existing pages separately if requested.
 
-The account system now uses the database, but listing content, favorites, requests, payments, verification, and most administrative actions still use fictional demonstration content and are not connected yet. Favorites and comparisons remain browser-only demo interactions. The admin pages are not linked from public navigation.
+Accounts and listings use the configured database. Owners and agents can create, edit, publish, hide, mark rented, and remove listings; public search and comparison use published, available records. Listing photos and supporting documents are stored under private storage, and only an administrator’s approval enables the verified-property badge. Favorite and comparison selections remain browser-only; requests, payments, and most other administrative actions are still demonstrations. Admin pages are not linked from public navigation.
 
 The service worker caches static assets only. It does not cache HTML pages, admin screens, form content, or personal data. Bootstrap 5, Bootstrap Icons, and the DM Sans / DM Serif Display fonts load from public CDNs; there are no project package installs.

@@ -40,6 +40,7 @@
             const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
             saveIds("weva-demo-favorites", next);
             button.setAttribute("aria-pressed", String(next.includes(id)));
+            if (new URLSearchParams(location.search).get("p") === "favorites") applyListingFilters();
             showToast(next.includes(id)
                 ? (lang === "en" ? "Added to your demo favorites." : "Ajouté à vos favoris de démonstration.")
                 : (lang === "en" ? "Removed from your demo favorites." : "Retiré de vos favoris de démonstration."));
@@ -69,10 +70,11 @@
         }
         saveIds(compareKey, selected);
         if (control instanceof HTMLInputElement) control.checked = selected.includes(id);
-        updateCompareTray(selected.length);
+        updateCompareTray(selected);
     }
 
-    function updateCompareTray(count) {
+    function updateCompareTray(selected) {
+        const count = selected.length;
         let tray = document.querySelector("[data-compare-tray]");
         if (count < 2) {
             tray?.remove();
@@ -88,10 +90,10 @@
         tray.querySelector("strong").textContent = lang === "en" ? `Compare ${count} spaces` : `Comparer ${count} espaces`;
         tray.querySelector("span").textContent = lang === "en" ? "See rent, move-in costs and amenities side by side." : "Comparez loyers, coûts d’entrée et équipements.";
         const link = tray.querySelector("a");
-        link.href = `${basePath}/${lang}/?p=compare`;
+        link.href = `${basePath}/${lang}/?p=compare&ids=${encodeURIComponent(selected.join(","))}`;
         link.textContent = lang === "en" ? "Compare →" : "Comparer →";
     }
-    updateCompareTray(readIds(compareKey).length);
+    updateCompareTray(readIds(compareKey));
 
     const menuToggle = document.querySelector("[data-menu-toggle]");
     const mobileMenu = document.querySelector("[data-mobile-menu]");
@@ -144,6 +146,33 @@
         });
     });
 
+    document.querySelectorAll("[data-upload-input]").forEach((input) => {
+        const maxFiles = Number(input.dataset.maxFiles) || 4;
+        const maxBytes = Number(input.dataset.maxBytes) || 1572864;
+        const validateUpload = () => {
+            const files = Array.from(input.files || []);
+            let message = "";
+            if (files.length > maxFiles) {
+                message = lang === "en"
+                    ? `Choose no more than ${maxFiles} files per upload.`
+                    : `Choisissez au maximum ${maxFiles} fichiers par envoi.`;
+            } else if (files.some((file) => file.size > maxBytes)) {
+                message = lang === "en"
+                    ? "Each file must be 1.5 MB or smaller."
+                    : "Chaque fichier doit peser 1,5 Mo maximum.";
+            }
+            input.setCustomValidity(message);
+            return message === "";
+        };
+        input.addEventListener("change", validateUpload);
+        input.closest("form")?.addEventListener("submit", (event) => {
+            if (!validateUpload()) {
+                event.preventDefault();
+                input.reportValidity();
+            }
+        });
+    });
+
     document.querySelectorAll("[data-switch]").forEach((button) => {
         button.addEventListener("click", () => {
             const isOn = button.classList.toggle("is-on");
@@ -168,12 +197,9 @@
     document.querySelector("[data-close-filters]")?.addEventListener("click", () => {
         document.querySelector("[data-filter-drawer]")?.setAttribute("hidden", "");
         applyListingFilters();
-        showToast(lang === "en" ? "Filters applied to the demo results." : "Filtres appliqués aux résultats de démonstration.");
     });
-    document.querySelector("[data-filter-verified]")?.addEventListener("click", (event) => {
-        event.currentTarget.classList.toggle("is-selected");
+    document.querySelector("[data-filter-verified]")?.addEventListener("change", () => {
         applyListingFilters();
-        showToast(lang === "en" ? "Showing verified demo listings." : "Affichage des annonces de démonstration vérifiées.");
     });
 
     const searchInput = document.querySelector("[data-search-input]");
@@ -184,6 +210,9 @@
     const sortSelect = document.querySelector("[data-sort]");
     const listingContainer = document.querySelector("[data-listings]");
     const originalOrder = listingContainer ? [...listingContainer.querySelectorAll("[data-listing-card]")] : [];
+    const favoritesPage = new URLSearchParams(location.search).get("p") === "favorites";
+    const favoritesEmpty = document.querySelector("[data-favorites-empty]");
+    const favoritesCount = document.querySelector("[data-favorites-count]");
     let activeCategory = new URLSearchParams(location.search).get("category") || "";
     let activeFavoriteCategory = "all";
     function applyListingFilters() {
@@ -192,11 +221,19 @@
         const maxPrice = Number(maxPriceInput?.value) || Number.POSITIVE_INFINITY;
         const selectedType = typeSelect?.value || "";
         const selectedAvailability = availabilitySelect?.value || "";
-        const verifiedOnly = document.querySelector("[data-filter-verified]")?.classList.contains("is-selected") || false;
+        const verifiedControl = document.querySelector("[data-filter-verified]");
+        const verifiedOnly = verifiedControl instanceof HTMLInputElement
+            ? verifiedControl.checked
+            : (verifiedControl?.classList.contains("is-selected") || false);
+        const favoriteIds = readIds("weva-demo-favorites");
+        if (favoritesCount) favoritesCount.textContent = String(favoriteIds.length);
         let visible = 0;
         document.querySelectorAll("[data-listing-card]").forEach((card) => {
+            const favoriteId = card.querySelector("[data-favorite]")?.dataset.favorite;
+            const favoriteMatches = !favoritesPage || (favoriteId !== undefined && favoriteIds.includes(favoriteId));
             const categoryMatches = (!activeCategory || card.dataset.category === activeCategory)
                 && (activeFavoriteCategory === "all" || card.dataset.category === activeFavoriteCategory)
+                && favoriteMatches
                 && (!selectedType || card.dataset.category === selectedType)
                 && (!selectedAvailability || card.dataset.availability === selectedAvailability)
                 && (!verifiedOnly || card.dataset.verified === "true")
@@ -215,6 +252,7 @@
         }
         const empty = document.querySelector("[data-empty-state]");
         if (empty) empty.hidden = visible > 0;
+        if (favoritesEmpty) favoritesEmpty.hidden = !favoritesPage || visible > 0;
     }
     [searchInput, minPriceInput, maxPriceInput, typeSelect, availabilitySelect, sortSelect].forEach((control) => {
         control?.addEventListener("input", applyListingFilters);

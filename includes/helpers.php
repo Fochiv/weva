@@ -96,28 +96,61 @@ function icon(string $name, string $extra = ''): string
     return '<i class="bi bi-' . e($name) . ($extra !== '' ? ' ' . e($extra) : '') . '" aria-hidden="true"></i>';
 }
 
-function listing_card(array $listing, bool $showCompare = true): void
+function listing_card(array $listing, bool $showCompare = true, bool $manage = false): void
 {
-    $title = localized($listing['title']);
-    $category = t('categories.' . $listing['category']);
-    $detailUrl = page_url('listing');
+    global $locale;
+    $title = (string) ($listing['title'] ?? '');
+    $categoryCode = (string) ($listing['category_code'] ?? '');
+    $category = t('categories.' . $categoryCode);
+    $listingId = (int) ($listing['id'] ?? 0);
+    $detailUrl = function_exists('listing_page_url')
+        ? listing_page_url('listing', $listingId, $locale)
+        : page_url('listing');
+    $imageId = (int) ($listing['cover_image_id'] ?? 0);
+    $imageUrl = $imageId > 0 && function_exists('listing_media_url')
+        ? listing_media_url($imageId, $manage)
+        : asset('images/listing-apartment.svg');
+    $city = trim((string) ($listing['city'] ?? ''));
+    $district = trim((string) ($listing['district'] ?? ''));
+    $location = trim($district . ($district !== '' && $city !== '' ? ', ' : '') . $city);
+    $amount = number_format(
+        (int) ($listing['price_amount'] ?? 0),
+        0,
+        $locale === 'fr' ? ',' : '.',
+        $locale === 'fr' ? ' ' : ','
+    );
+    $period = match ((string) ($listing['price_period'] ?? 'month')) {
+        'night' => $locale === 'en' ? '/ night' : '/ nuit',
+        'day' => $locale === 'en' ? '/ day' : '/ jour',
+        'total' => $locale === 'en' ? 'total' : 'au total',
+        default => $locale === 'en' ? '/ month' : '/ mois',
+    };
+    $verified = ($listing['verification_status'] ?? '') === 'verified';
+    $searchText = strtolower($title . ' ' . $location . ' ' . (string) ($listing['description'] ?? ''));
     ?>
-    <article class="listing-card" data-listing-card data-category="<?= e($listing['category']) ?>" data-price="<?= e(preg_replace('/\D+/', '', $listing['price'])) ?>" data-availability="confirmed" data-verified="true" data-search="<?= e(strtolower($title . ' ' . $listing['location']['fr'] . ' ' . $listing['location']['en'])) ?>">
+    <article class="listing-card" data-listing-card data-category="<?= e($categoryCode) ?>" data-price="<?= (int) ($listing['price_amount'] ?? 0) ?>" data-availability="<?= e((string) ($listing['availability_status'] ?? 'available')) ?>" data-verified="<?= $verified ? 'true' : 'false' ?>" data-search="<?= e($searchText) ?>">
         <div class="listing-card__photo">
             <a class="photo-link" href="<?= e($detailUrl) ?>" aria-label="<?= e(t('actions.viewListing')) ?>: <?= e($title) ?>">
-                <img src="<?= e(asset('images/' . $listing['image'])) ?>" alt="<?= e($title) ?>" loading="lazy">
+                <img src="<?= e($imageUrl) ?>" alt="<?= e($title) ?>" loading="lazy">
             </a>
-            <?php if ($listing['tour']): ?><span class="photo-badge"><?= icon('badge-vr') ?> <?= e(t('labels.tour360')) ?></span><?php endif; ?>
-            <button class="icon-button favorite-button" type="button" data-favorite="<?= e($listing['id']) ?>" aria-pressed="false" aria-label="<?= e(t('actions.favorite')) ?>"><?= icon('heart') ?></button>
-            <?php if ($showCompare): ?><label class="compare-chip"><input type="checkbox" data-compare="<?= e($listing['id']) ?>"> <span><?= e(t('actions.compare')) ?></span></label><?php endif; ?>
+            <?php if ($verified): ?><span class="photo-badge"><?= icon('patch-check-fill') ?> <?= e(t('labels.propertyVerified')) ?></span><?php endif; ?>
+            <button class="icon-button favorite-button" type="button" data-favorite="<?= $listingId ?>" aria-pressed="false" aria-label="<?= e(t('actions.favorite')) ?>"><?= icon('heart') ?></button>
+            <?php if ($showCompare): ?><label class="compare-chip"><input type="checkbox" data-compare="<?= $listingId ?>"> <span><?= e(t('actions.compare')) ?></span></label><?php endif; ?>
         </div>
         <div class="listing-card__body">
-            <div class="listing-card__eyebrow"><span class="category-dot category-dot--<?= e($listing['category']) ?>"></span><?= e($category) ?></div>
+            <div class="listing-card__eyebrow"><span class="category-dot category-dot--<?= e($categoryCode) ?>"></span><?= e($category) ?></div>
             <h3><a href="<?= e($detailUrl) ?>"><?= e($title) ?></a></h3>
-            <p class="listing-card__location"><?= icon('geo-alt') ?> <?= e(localized($listing['location'])) ?></p>
-            <div class="listing-card__facts"><span><?= icon('door-open') ?> <?= e(localized($listing['rooms'])) ?></span><span><?= icon('droplet') ?> <?= e(localized($listing['bathrooms'])) ?></span><span><?= icon('arrows-angle-expand') ?> <?= e($listing['area']) ?> m²</span></div>
-            <p class="listing-card__price"><strong><?= e($listing['price']) ?></strong> <span><?= e(localized($listing['period'])) ?></span></p>
-            <div class="listing-card__trust"><span class="verified-pill"><?= icon('patch-check-fill') ?> <?= e(t('labels.verified')) ?></span><span><?= icon('arrow-repeat') ?> <?= e(localized($listing['freshness'])) ?></span></div>
+            <p class="listing-card__location"><?= icon('geo-alt') ?> <?= e($location) ?></p>
+            <div class="listing-card__facts">
+                <?php if ($listing['bedrooms'] !== null): ?><span><?= icon('door-open') ?> <?= (int) $listing['bedrooms'] ?> <?= e($locale === 'en' ? 'beds' : 'ch.') ?></span><?php endif; ?>
+                <?php if ($listing['bathrooms'] !== null): ?><span><?= icon('droplet') ?> <?= (int) $listing['bathrooms'] ?> <?= e($locale === 'en' ? 'baths' : 'douches') ?></span><?php endif; ?>
+                <?php if ($listing['area_square_meters'] !== null): ?><span><?= icon('arrows-angle-expand') ?> <?= e((string) $listing['area_square_meters']) ?> m²</span><?php endif; ?>
+            </div>
+            <p class="listing-card__price"><strong><?= e($amount) ?> FCFA</strong> <span><?= e($period) ?></span></p>
+            <div class="listing-card__trust">
+                <?php if ($verified): ?><span class="verified-pill"><?= icon('patch-check-fill') ?> <?= e(t('labels.propertyVerified')) ?></span><?php endif; ?>
+                <span><?= icon('check-circle') ?> <?= e(t('labels.available')) ?></span>
+            </div>
         </div>
     </article>
     <?php

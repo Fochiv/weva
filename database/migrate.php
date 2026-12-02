@@ -37,11 +37,35 @@ if ($driver === 'sqlite') {
         $pdo->exec('ALTER TABLE users ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 1');
         $statementCount++;
     }
+    $listingColumns = $pdo->query('PRAGMA table_info(listings)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    foreach ([
+        'advance_months' => 'INTEGER NOT NULL DEFAULT 0',
+        'deposit_amount' => 'INTEGER NOT NULL DEFAULT 0',
+        'agency_fee_amount' => 'INTEGER NOT NULL DEFAULT 0',
+        'visit_fee_amount' => 'INTEGER NOT NULL DEFAULT 0',
+    ] as $column => $definition) {
+        if (!in_array($column, $listingColumns, true)) {
+            $pdo->exec('ALTER TABLE listings ADD COLUMN ' . $column . ' ' . $definition);
+            $statementCount++;
+        }
+    }
 } else {
     $authVersionColumn = $pdo->query("SHOW COLUMNS FROM users LIKE 'auth_version'")->fetch();
     if (!is_array($authVersionColumn)) {
         $pdo->exec('ALTER TABLE users ADD COLUMN auth_version BIGINT UNSIGNED NOT NULL DEFAULT 1');
         $statementCount++;
+    }
+    foreach ([
+        'advance_months' => 'SMALLINT UNSIGNED NOT NULL DEFAULT 0',
+        'deposit_amount' => 'BIGINT UNSIGNED NOT NULL DEFAULT 0',
+        'agency_fee_amount' => 'BIGINT UNSIGNED NOT NULL DEFAULT 0',
+        'visit_fee_amount' => 'BIGINT UNSIGNED NOT NULL DEFAULT 0',
+    ] as $column => $definition) {
+        $listingColumn = $pdo->query('SHOW COLUMNS FROM listings LIKE ' . $pdo->quote($column))->fetch();
+        if (!is_array($listingColumn)) {
+            $pdo->exec('ALTER TABLE listings ADD COLUMN ' . $column . ' ' . $definition);
+            $statementCount++;
+        }
     }
 }
 

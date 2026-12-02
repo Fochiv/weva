@@ -2,6 +2,7 @@
 /storage/*.sqlite
 /storage/*.sqlite-*
 /storage/*.db
+/storage/uploads/
 /config/database.local.php
 /config/password-reset.local.php
 /.env
