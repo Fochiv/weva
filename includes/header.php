@@ -30,6 +30,13 @@
             <a class="<?= $locale === 'fr' ? 'is-current' : '' ?>" href="<?= e(switch_language_url('fr')) ?>">FR</a>
             <a class="<?= $locale === 'en' ? 'is-current' : '' ?>" href="<?= e(switch_language_url('en')) ?>">EN</a>
         </div>
+        <?php if ($page !== 'login'): ?>
+            <form method="post" action="<?= e(page_url($page)) ?>">
+                <?= auth_csrf_field() ?>
+                <input type="hidden" name="_auth_action" value="logout">
+                <button class="button button--outline button--small" type="submit"><?= e(t('actions.logOut')) ?></button>
+            </form>
+        <?php endif; ?>
     </header>
     <main class="admin-shell">
 <?php else: ?>
@@ -45,7 +52,11 @@
         <div class="header-actions">
             <div class="language-switch"><a class="<?= $locale === 'fr' ? 'is-current' : '' ?>" href="<?= e(switch_language_url('fr')) ?>">FR</a><span>·</span><a class="<?= $locale === 'en' ? 'is-current' : '' ?>" href="<?= e(switch_language_url('en')) ?>">EN</a></div>
             <a class="header-account" href="<?= e(page_url('profile')) ?>" aria-label="<?= e(t('nav.account')) ?>"><?= icon('person-circle') ?></a>
-            <a class="button button--small button--outline desktop-signin" href="<?= e(page_url('login')) ?>"><?= e(t('actions.signIn')) ?></a>
+            <?php if ($authUser === null): ?>
+                <a class="button button--small button--outline desktop-signin" href="<?= e(page_url('login')) ?>"><?= e(t('actions.signIn')) ?></a>
+            <?php else: ?>
+                <a class="button button--small button--outline desktop-signin" href="<?= e(page_url('profile')) ?>"><?= e(t('nav.account')) ?></a>
+            <?php endif; ?>
             <button class="icon-button mobile-menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-label="<?= e(t('actions.openMenu')) ?>"><?= icon('list') ?></button>
         </div>
     </header>

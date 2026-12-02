@@ -19,11 +19,19 @@ The app uses native PHP and PDO; no Composer packages or framework are required.
 4. Create an empty MySQL database using `utf8mb4`. Copy `config/database.example.php` to `config/database.local.php` and enter the local database details there. That local file is ignored by Git and protected from web access.
 5. From a terminal in the project folder, run `php database/migrate.php`; alternatively, import `database/schema.mysql.sql` into the selected database using phpMyAdmin.
 6. URL rewriting is not required for page routes. Keep Apache overrides enabled and `mod_rewrite` active so private folders and dotfiles stay blocked. Internet access is needed for Bootstrap, Bootstrap Icons, and the web fonts loaded from CDNs.
+7. Create the first administrator from a private terminal with `php database/create-admin.php`; the password is entered without being written into the project or command history. Admin accounts cannot be registered from the public site.
 
 Hostinger uses the same MySQL schema. Supply connection settings through environment variables or a server-only `config/database.local.php`; never commit real credentials.
 
+## Accounts
+
+- Public registration is limited to users, property owners, and agents. Login accepts a phone number or email and sends each role to its own protected area.
+- Admin pages require an active admin session. Create admins only with the private CLI command above.
+- Passwords are hashed, auth forms use CSRF tokens, and sessions use strict, HTTP-only cookies with role checks on every protected page.
+- Password reset tokens are one-use and expire after one hour. No SMS or email is sent unless `config/password-reset.local.php` defines a sender callback; start from `config/password-reset.example.php` after choosing a delivery method.
+
 New pages should keep their French and English copy together in the page file where practical. The current prototype still uses the shared `i18n/fr.php` and `i18n/en.php` dictionaries; migrate existing pages separately if requested.
 
-The database foundation is ready, but the current screens still use fictional demonstration content. Forms, verification, payments, sign-in, publishing, and administrative actions are not yet connected to the database; those behaviors are in later tasks. Favorites and comparisons remain browser-only demo interactions. The admin pages are not linked from public navigation; their demo login is not an authentication or security boundary.
+The account system now uses the database, but listing content, favorites, requests, payments, verification, and most administrative actions still use fictional demonstration content and are not connected yet. Favorites and comparisons remain browser-only demo interactions. The admin pages are not linked from public navigation.
 
 The service worker caches static assets only. It does not cache HTML pages, admin screens, form content, or personal data. Bootstrap 5, Bootstrap Icons, and the DM Sans / DM Serif Display fonts load from public CDNs; there are no project package installs.

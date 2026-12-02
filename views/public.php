@@ -1,11 +1,52 @@
 <?php
 $isEnglish = $locale === 'en';
+$authMessages = [
+    'auth_required' => ['fr' => 'Connectez-vous pour accéder à cette page.', 'en' => 'Sign in to access this page.'],
+    'role_forbidden' => ['fr' => 'Cette page n’est pas accessible avec ce type de compte.', 'en' => 'This page is not available to this account type.'],
+    'csrf_expired' => ['fr' => 'Le formulaire a expiré. Réessayez.', 'en' => 'The form expired. Please try again.'],
+    'login_invalid' => ['fr' => 'Identifiants incorrects ou compte indisponible.', 'en' => 'The credentials are incorrect or the account is unavailable.'],
+    'login_success' => ['fr' => 'Connexion réussie.', 'en' => 'You are signed in.'],
+    'invalid_registration' => ['fr' => 'Vérifiez les champs, acceptez les conditions et utilisez un mot de passe de 12 à 72 caractères.', 'en' => 'Check the fields, accept the terms, and use a password between 12 and 72 characters.'],
+    'account_exists' => ['fr' => 'Un compte utilise déjà cet e-mail ou ce numéro.', 'en' => 'An account already uses that email address or phone number.'],
+    'account_created' => ['fr' => 'Votre compte est créé.', 'en' => 'Your account has been created.'],
+    'reset_requested' => ['fr' => 'Si ces coordonnées correspondent à un compte, des instructions seront envoyées lorsqu’un mode d’envoi sera configuré.', 'en' => 'If these details match an account, instructions will be sent once a delivery method is configured.'],
+    'reset_invalid' => ['fr' => 'Ce lien est invalide, expiré ou déjà utilisé. Demandez-en un nouveau.', 'en' => 'This link is invalid, expired, or already used. Request a new one.'],
+    'reset_complete' => ['fr' => 'Le mot de passe a été remplacé. Connectez-vous avec le nouveau.', 'en' => 'Your password was changed. Sign in with the new one.'],
+    'logged_out' => ['fr' => 'Vous êtes déconnecté(e).', 'en' => 'You are signed out.'],
+];
+$authNotice = null;
+if (is_array($authFlash ?? null) && isset($authMessages[$authFlash['key'] ?? ''])) {
+    $authNotice = $authMessages[$authFlash['key']][$locale] ?? null;
+}
+$profileDisplayName = trim((string) ($authUser['display_name'] ?? ''));
+$profileDisplayName = $profileDisplayName !== '' ? $profileDisplayName : ($isEnglish ? 'WEVA member' : 'Membre WEVA');
+$profileFirstName = trim((string) ($authUser['first_name'] ?? ''));
+$profileLastName = trim((string) ($authUser['last_name'] ?? ''));
+$profileInitials = '';
+foreach ([$profileFirstName, $profileLastName] as $namePart) {
+    if ($namePart !== '' && preg_match('/^./u', $namePart, $firstCharacter) === 1) {
+        $profileInitials .= strtoupper($firstCharacter[0]);
+    }
+}
+$profileInitials = $profileInitials !== '' ? $profileInitials : 'W';
+$profileRole = (string) ($authUser['role_code'] ?? '');
+$profileRoleLabel = match ($profileRole) {
+    'admin' => $isEnglish ? 'Administrator' : 'Administrateur',
+    'agent' => $isEnglish ? 'Real estate agent' : 'Agent immobilier',
+    'owner' => $isEnglish ? 'Property owner' : 'Propriétaire',
+    default => $isEnglish ? 'User' : 'Utilisateur',
+};
+$isProfessional = in_array($profileRole, ['owner', 'agent'], true);
 $featured = array_slice($listings, 0, 3);
 $publishPages = ['publish' => 1, 'publish-location' => 2, 'publish-details' => 3, 'publish-photos' => 4, 'publish-tour' => 5, 'publish-documents' => 6];
 $step = $publishPages[$page] ?? 1;
 $pageHeading = t('titles.' . $page);
 
-if ($page === 'home'): ?>
+if ($authNotice !== null): ?>
+    <div class="container"><div class="notice notice--soft" role="status"><?= e($authNotice) ?></div></div>
+<?php endif; ?>
+
+<?php if ($page === 'home'): ?>
     <section class="hero container">
         <div class="hero-copy">
             <p class="eyebrow"><?= e(t('home.eyebrow')) ?></p>
@@ -166,15 +207,17 @@ if ($page === 'home'): ?>
         </div>
         <div class="auth-card">
             <div class="auth-card-heading"><h2><?= e(t('auth.userRegisterTitle')) ?></h2><p><?= e(t('auth.userRegisterHint')) ?></p></div>
-            <form data-demo-form data-success="<?= e(t('auth.userRegisterDemo')) ?>">
+            <form method="post" action="<?= e(page_url('register-user')) ?>">
+                <?= auth_csrf_field() ?>
+                <input type="hidden" name="_auth_action" value="register_user">
                 <div class="form-grid-two">
-                    <label class="form-label"><?= e(t('auth.firstName')) ?><input class="form-control" autocomplete="given-name" required></label>
-                    <label class="form-label"><?= e(t('auth.lastName')) ?><input class="form-control" autocomplete="family-name" required></label>
+                    <label class="form-label"><?= e(t('auth.firstName')) ?><input class="form-control" name="first_name" autocomplete="given-name" maxlength="100" required></label>
+                    <label class="form-label"><?= e(t('auth.lastName')) ?><input class="form-control" name="last_name" autocomplete="family-name" maxlength="100" required></label>
                 </div>
-                <label class="form-label"><?= e(t('auth.phone')) ?><div class="phone-input"><span>+237</span><input type="tel" autocomplete="tel" placeholder="6 00 00 00 00" required></div><small><?= e(t('auth.sms')) ?></small></label>
-                <label class="form-label"><?= e(t('auth.email')) ?><input class="form-control" type="email" autocomplete="email"></label>
-                <label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" type="password" autocomplete="new-password" required></label>
-                <label class="check-line"><input type="checkbox" required> <?= e(t('auth.terms')) ?></label>
+                <label class="form-label"><?= e(t('auth.phone')) ?><div class="phone-input"><span>+237</span><input type="tel" name="phone" autocomplete="tel" placeholder="6 00 00 00 00" inputmode="tel" required></div><small><?= e($isEnglish ? 'Enter your local number or its international format.' : 'Saisissez votre numéro local ou son format international.') ?></small></label>
+                <label class="form-label"><?= e(t('auth.email')) ?><input class="form-control" name="email" type="email" autocomplete="email" maxlength="191"></label>
+                <label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required><small><?= e($isEnglish ? 'Use 12 to 72 characters.' : 'Utilisez entre 12 et 72 caractères.') ?></small></label>
+                <label class="check-line"><input type="checkbox" name="terms" value="1" required> <?= e(t('auth.terms')) ?></label>
                 <button class="button button--primary button--full" type="submit"><?= e(t('auth.createUserAccount')) ?></button>
             </form>
             <p class="auth-switch"><?= e(t('auth.professionalSignupPrompt')) ?> <a href="<?= e(page_url('register')) ?>"><?= e(t('auth.professionalSignupLink')) ?></a></p>
@@ -191,19 +234,80 @@ if ($page === 'home'): ?>
         </div>
         <div class="auth-card">
             <div class="auth-card-heading"><h2><?= e(t('auth.forgotTitle')) ?></h2><p><?= e(t('auth.forgotHint')) ?></p></div>
-            <form data-demo-form data-success="<?= e(t('auth.resetDemoSuccess')) ?>">
-                <label class="form-label"><?= e(t('auth.resetField')) ?><input class="form-control" type="text" autocomplete="username" required></label>
-                <div class="notice notice--soft"><p><?= e(t('auth.resetDemoNote')) ?></p></div>
+            <form method="post" action="<?= e(page_url('forgot-password')) ?>">
+                <?= auth_csrf_field() ?>
+                <input type="hidden" name="_auth_action" value="request_reset">
+                <label class="form-label"><?= e(t('auth.resetField')) ?><input class="form-control" name="identifier" type="text" autocomplete="username" required></label>
+                <div class="notice notice--soft"><p><?= e($isEnglish ? 'Password-reset delivery is inactive until a sender is configured. No SMS or email is sent now.' : 'L’envoi du lien est désactivé tant qu’un expéditeur n’est pas configuré. Aucun SMS ni e-mail n’est envoyé pour le moment.') ?></p></div>
                 <button class="button button--primary button--full" type="submit"><?= e(t('auth.resetSubmit')) ?></button>
             </form>
             <p class="auth-switch"><a href="<?= e(page_url('login')) ?>"><?= e(t('auth.backToLogin')) ?></a></p>
         </div>
     </section>
 
+<?php elseif ($page === 'reset-password'): ?>
+    <?php $resetToken = is_string($_GET['token'] ?? null) ? $_GET['token'] : ''; $resetTokenValid = auth_reset_token_is_valid($resetToken); ?>
+    <section class="container page-section auth-layout">
+        <div class="auth-aside">
+            <p class="eyebrow"><?= e($isEnglish ? 'ACCOUNT ACCESS' : 'ACCÈS AU COMPTE') ?></p>
+            <h1><?= e($isEnglish ? 'Choose a new password' : 'Choisissez un nouveau mot de passe') ?></h1>
+            <p><?= e($isEnglish ? 'Reset links expire after one hour and can only be used once.' : 'Les liens expirent après une heure et ne peuvent être utilisés qu’une fois.') ?></p>
+            <div class="auth-art"><?= icon('lock-fill') ?><span><?= e(t('brand.tagline')) ?></span></div>
+        </div>
+        <div class="auth-card">
+            <?php if ($resetTokenValid): ?>
+                <div class="auth-card-heading"><h2><?= e($isEnglish ? 'Set your password' : 'Définir votre mot de passe') ?></h2><p><?= e($isEnglish ? 'Use 12 to 72 characters.' : 'Utilisez entre 12 et 72 caractères.') ?></p></div>
+                <form method="post" action="<?= e(page_url('reset-password')) ?>">
+                    <?= auth_csrf_field() ?>
+                    <input type="hidden" name="_auth_action" value="complete_reset">
+                    <input type="hidden" name="token" value="<?= e($resetToken) ?>">
+                    <label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+                    <label class="form-label"><?= e($isEnglish ? 'Confirm password' : 'Confirmer le mot de passe') ?><input class="form-control" name="password_confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+                    <button class="button button--primary button--full" type="submit"><?= e($isEnglish ? 'Save new password' : 'Enregistrer le nouveau mot de passe') ?></button>
+                </form>
+            <?php else: ?>
+                <div class="auth-card-heading"><h2><?= e($isEnglish ? 'Reset link unavailable' : 'Lien de réinitialisation indisponible') ?></h2><p><?= e($authNotice ?? ($isEnglish ? 'The link is invalid or has expired.' : 'Le lien est invalide ou a expiré.')) ?></p></div>
+                <a class="button button--primary button--full" href="<?= e(page_url('forgot-password')) ?>"><?= e(t('auth.resetSubmit')) ?></a>
+            <?php endif; ?>
+            <p class="auth-switch"><a href="<?= e(page_url('login')) ?>"><?= e(t('auth.backToLogin')) ?></a></p>
+        </div>
+    </section>
+
 <?php elseif ($page === 'login' || $page === 'register'): ?>
     <section class="container page-section auth-layout"><div class="auth-aside"><p class="eyebrow"><?= e($isEnglish ? 'A SPACE TO CALL YOURS' : 'UN ESPACE À VOUS') ?></p><h1><?= e($page === 'login' ? t('auth.loginTitle') : t('auth.registerTitle')) ?></h1><p><?= e($page === 'login' ? t('auth.loginHint') : t('auth.registerHint')) ?></p><div class="auth-art"><?= icon('house-heart-fill') ?><span><?= e(t('brand.tagline')) ?></span></div></div>
-        <div class="auth-card"><?php if ($page === 'login'): ?><div class="auth-card-heading"><h2><?= e(t('nav.login')) ?></h2><p><?= e(t('auth.loginHint')) ?></p></div><form data-demo-form data-success="<?= e($isEnglish ? 'Demo sign-in — authentication is not connected yet.' : 'Connexion de démonstration — l’authentification n’est pas encore reliée.') ?>"><label class="form-label"><?= e(t('auth.phone')) ?><div class="phone-input"><span>+237</span><input type="tel" autocomplete="tel" placeholder="6 00 00 00 00" required></div></label><label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" type="password" autocomplete="current-password" required></label><div class="form-between"><a href="<?= e(page_url('forgot-password')) ?>"><?= e(t('auth.forgot')) ?></a></div><button class="button button--primary button--full" type="submit"><?= e(t('nav.login')) ?> <?= icon('arrow-right') ?></button></form><div class="auth-divider"><span><?= e(t('auth.or')) ?></span></div><p class="auth-switch"><?= e($isEnglish ? 'New to Weva?' : 'Nouveau sur Weva ?') ?> <a href="<?= e(page_url('register-user')) ?>"><?= e(t('auth.userSignupLink')) ?></a></p>
-            <?php else: ?><div class="step-dots"><span class="is-active"><?= e(t('auth.stepAccount')) ?></span><span><?= e(t('auth.stepProperty')) ?></span><span><?= e(t('auth.stepProof')) ?></span></div><form data-demo-form data-success="<?= e($isEnglish ? 'Professional account preview saved for this demo.' : 'Aperçu du compte professionnel enregistré pour cette démonstration.') ?>"><label class="form-label"><?= e(t('auth.role')) ?><select class="form-select"><option><?= e(t('auth.owner')) ?></option><option><?= e(t('auth.agent')) ?></option></select></label><div class="form-grid-two"><label class="form-label"><?= e(t('auth.firstName')) ?><input class="form-control" autocomplete="given-name" required></label><label class="form-label"><?= e(t('auth.lastName')) ?><input class="form-control" autocomplete="family-name" required></label></div><label class="form-label"><?= e(t('auth.phone')) ?><div class="phone-input"><span>+237</span><input type="tel" autocomplete="tel" placeholder="6 00 00 00 00" required></div><small><?= e(t('auth.sms')) ?></small></label><p class="form-hint"><?= icon('whatsapp') ?> <?= e(t('auth.whatsapp')) ?></p><label class="form-label"><?= e(t('auth.email')) ?><input class="form-control" type="email" autocomplete="email"></label><label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" type="password" autocomplete="new-password" required></label><label class="form-label"><?= e(t('auth.city')) ?><input class="form-control" value="Douala"></label><div class="notice notice--soft"><div><strong><?= e(t('auth.next')) ?></strong><p><?= e(t('auth.nextText')) ?></p></div></div><label class="check-line"><input type="checkbox" required> <?= e(t('auth.terms')) ?></label><button class="button button--primary button--full" type="submit"><?= e($isEnglish ? 'Create my account' : 'Créer mon compte') ?></button></form><p class="auth-switch"><?= e(t('auth.userSignupPrompt')) ?> <a href="<?= e(page_url('register-user')) ?>"><?= e(t('auth.userSignupLink')) ?></a></p><?php endif; ?></div>
+        <div class="auth-card"><?php if ($page === 'login'): ?>
+            <div class="auth-card-heading"><h2><?= e(t('nav.login')) ?></h2><p><?= e(t('auth.loginHint')) ?></p></div>
+            <form method="post" action="<?= e(page_url('login')) ?>">
+                <?= auth_csrf_field() ?>
+                <input type="hidden" name="_auth_action" value="login">
+                <label class="form-label"><?= e($isEnglish ? 'Phone number or email' : 'Téléphone ou e-mail') ?><input class="form-control" name="identifier" type="text" autocomplete="username" placeholder="<?= e($isEnglish ? 'Phone or email address' : 'Numéro de téléphone ou adresse e-mail') ?>" required></label>
+                <label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
+                <div class="form-between"><a href="<?= e(page_url('forgot-password')) ?>"><?= e(t('auth.forgot')) ?></a></div>
+                <button class="button button--primary button--full" type="submit"><?= e(t('nav.login')) ?> <?= icon('arrow-right') ?></button>
+            </form>
+            <div class="auth-divider"><span><?= e(t('auth.or')) ?></span></div>
+            <p class="auth-switch"><?= e($isEnglish ? 'New to Weva?' : 'Nouveau sur Weva ?') ?> <a href="<?= e(page_url('register-user')) ?>"><?= e(t('auth.userSignupLink')) ?></a></p>
+            <?php else: ?>
+            <div class="step-dots"><span class="is-active"><?= e(t('auth.stepAccount')) ?></span><span><?= e(t('auth.stepProperty')) ?></span><span><?= e(t('auth.stepProof')) ?></span></div>
+            <form method="post" action="<?= e(page_url('register')) ?>">
+                <?= auth_csrf_field() ?>
+                <input type="hidden" name="_auth_action" value="register_professional">
+                <label class="form-label"><?= e(t('auth.role')) ?><select class="form-select" name="role" required><option value="owner"><?= e(t('auth.owner')) ?></option><option value="agent"><?= e(t('auth.agent')) ?></option></select></label>
+                <div class="form-grid-two">
+                    <label class="form-label"><?= e(t('auth.firstName')) ?><input class="form-control" name="first_name" autocomplete="given-name" maxlength="100" required></label>
+                    <label class="form-label"><?= e(t('auth.lastName')) ?><input class="form-control" name="last_name" autocomplete="family-name" maxlength="100" required></label>
+                </div>
+                <label class="form-label"><?= e(t('auth.phone')) ?><div class="phone-input"><span>+237</span><input type="tel" name="phone" autocomplete="tel" placeholder="6 00 00 00 00" inputmode="tel" required></div><small><?= e($isEnglish ? 'Enter your local number or its international format.' : 'Saisissez votre numéro local ou son format international.') ?></small></label>
+                <p class="form-hint"><?= icon('whatsapp') ?> <?= e(t('auth.whatsapp')) ?></p>
+                <label class="form-label"><?= e(t('auth.email')) ?><input class="form-control" name="email" type="email" autocomplete="email" maxlength="191"></label>
+                <label class="form-label"><?= e(t('auth.password')) ?><input class="form-control" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required><small><?= e($isEnglish ? 'Use 12 to 72 characters.' : 'Utilisez entre 12 et 72 caractères.') ?></small></label>
+                <label class="form-label"><?= e(t('auth.city')) ?><input class="form-control" value="Douala" disabled></label>
+                <div class="notice notice--soft"><div><strong><?= e(t('auth.next')) ?></strong><p><?= e(t('auth.nextText')) ?></p></div></div>
+                <label class="check-line"><input type="checkbox" name="terms" value="1" required> <?= e(t('auth.terms')) ?></label>
+                <button class="button button--primary button--full" type="submit"><?= e($isEnglish ? 'Create my account' : 'Créer mon compte') ?></button>
+            </form>
+            <p class="auth-switch"><?= e(t('auth.userSignupPrompt')) ?> <a href="<?= e(page_url('register-user')) ?>"><?= e(t('auth.userSignupLink')) ?></a></p>
+            <?php endif; ?></div>
     </section>
 
 <?php elseif ($page === 'agents'): ?>
@@ -220,8 +324,8 @@ if ($page === 'home'): ?>
         <article class="notification-card"><span class="notification-icon notification-icon--peach"><?= icon('file-earmark-check') ?></span><div><strong><?= e($isEnglish ? 'Document under review' : 'Justificatif en cours de vérification') ?></strong><p><?= e($isEnglish ? 'We’re checking your ENEO bill. An update is expected within 48 hours.' : 'Nous vérifions votre facture ENEO. Réponse sous 48 h.') ?></p></div><time><?= e($isEnglish ? 'Fri.' : 'Ven.') ?></time></article>
     </div></section>
 
-<?php elseif ($page === 'dashboard'): ?>
-    <section class="container page-section owner-dashboard"><div class="owner-greeting"><div class="avatar">ME</div><div><p class="eyebrow"><?= e($isEnglish ? 'PROPERTY OWNER' : 'PROPRIÉTAIRE') ?></p><h1><?= e(t('dashboard.greeting')) ?></h1><p><?= e(t('dashboard.summary')) ?></p></div><a class="button button--primary" href="<?= e(page_url('publish')) ?>"><?= icon('plus') ?> <?= e(t('actions.addListing')) ?></a></div>
+<?php elseif ($page === 'dashboard' || $page === 'agent-dashboard'): ?>
+    <section class="container page-section owner-dashboard"><div class="owner-greeting"><div class="avatar"><?= e($profileInitials) ?></div><div><p class="eyebrow"><?= e($profileRoleLabel) ?></p><h1><?= e(($isEnglish ? 'Hello, ' : 'Bonjour, ') . $profileDisplayName) ?></h1><p><?= e(t('dashboard.summary')) ?></p></div><a class="button button--primary" href="<?= e(page_url('publish')) ?>"><?= icon('plus') ?> <?= e(t('actions.addListing')) ?></a></div>
         <p class="eyebrow"><?= e($isEnglish ? 'THIS MONTH' : 'CE MOIS-CI') ?></p><div class="metric-grid"><article class="metric-card"><strong>512</strong><span><?= e(t('dashboard.views')) ?></span></article><article class="metric-card"><strong>14</strong><span><?= e(t('dashboard.interested')) ?></span></article><article class="metric-card metric-card--accent"><strong>6</strong><span><?= e(t('dashboard.toHandle')) ?></span></article></div>
         <a class="pricing-callout" href="<?= e(page_url('pricing')) ?>"><span><?= icon('info-circle') ?></span><div><strong><?= e(t('dashboard.pricing')) ?></strong><small><?= e(t('dashboard.groupDiscount')) ?></small></div><span><?= e(t('nav.pricing')) ?> <?= icon('arrow-right') ?></span></a>
         <div class="section-heading"><div><h2><?= e(t('dashboard.people')) ?></h2><p><?= e($isEnglish ? '6 waiting for a response' : '6 à traiter') ?></p></div><a class="text-link" href="<?= e(page_url('owner-requests')) ?>"><?= e(t('actions.viewAll')) ?></a></div>
@@ -273,28 +377,63 @@ if ($page === 'home'): ?>
     <section class="container page-section narrow-page"><div class="page-heading"><p class="eyebrow"><?= e($isEnglish ? 'PAYMENTS AND CONTACTS' : 'PAIEMENTS ET CONTACTS') ?></p><h1><?= e(t('titles.wallet')) ?></h1></div><div class="wallet-card"><span><?= e(t('settings.wallet')) ?></span><strong>300 FCFA</strong><p><?= e(t('settings.balance')) ?></p><a class="button button--peach" href="<?= e(page_url('pricing')) ?>"><?= e(t('nav.pricing')) ?></a></div><section class="detail-section"><h2><?= e($isEnglish ? 'Transaction history' : 'Historique des transactions') ?></h2><?php foreach (($isEnglish ? ['First accepted contact · Free|Today · 09:15|0 FCFA', 'Contact refund|Sunday · 16:22|+300 FCFA', 'Accepted contact|October 20 · 12:40|−300 FCFA'] : ['Premier contact accepté · Offert|Aujourd’hui · 09:15|0 FCFA', 'Remboursement de contact|Dimanche · 16:22|+300 FCFA', 'Contact accepté|20 octobre · 12:40|−300 FCFA']) as $entry): [$label, $when, $amount] = explode('|', $entry); ?><div class="transaction-row"><div><strong><?= e($label) ?></strong><small><?= e($when) ?></small></div><b><?= e($amount) ?></b></div><?php endforeach; ?></section></section>
 
 <?php elseif ($page === 'profile'): ?>
-    <section class="container page-section profile-page"><div class="profile-hero"><div class="avatar avatar--xl">ME</div><div><p class="eyebrow"><?= e($isEnglish ? 'PROPERTY OWNER' : 'PROPRIÉTAIRE') ?></p><h1>Mireille Eyenga</h1><p><?= e($isEnglish ? 'Douala · Member since 2025' : 'Douala · Membre depuis 2025') ?></p><div class="badge-row"><span class="verified-pill"><?= icon('patch-check-fill') ?> <?= e($isEnglish ? 'Phone verified' : 'Téléphone vérifié') ?></span><span class="verified-pill"><?= icon('patch-check-fill') ?> <?= e($isEnglish ? 'Identity verified' : 'Identité vérifiée') ?></span></div><a class="button button--outline" href="<?= e(page_url('settings')) ?>"><?= e(t('actions.modifyProfile')) ?></a></div></div>
-        <div class="verification-progress"><div><strong><?= e($isEnglish ? 'Verification' : 'Vérification') ?></strong><span>2/3</span></div><div class="progress-track"><span style="width:66%"></span></div><p><?= e($isEnglish ? 'Property documents still needed for 2 listings.' : 'Justificatifs nécessaires pour 2 annonces.') ?></p><a href="<?= e(page_url('publish-documents')) ?>"><?= e($isEnglish ? 'Add documents' : 'Ajouter des justificatifs') ?> <?= icon('arrow-right') ?></a></div>
-        <a class="owner-dashboard-link" href="<?= e(page_url('dashboard')) ?>"><span><?= icon('speedometer2') ?></span><div><strong><?= e($isEnglish ? 'Owner dashboard' : 'Tableau de bord propriétaire') ?></strong><small><?= e(t('dashboard.summary')) ?></small></div><?= icon('chevron-right') ?></a>
+    <section class="container page-section profile-page">
+        <div class="profile-hero">
+            <div class="avatar avatar--xl"><?= e($profileInitials) ?></div>
+            <div>
+                <p class="eyebrow"><?= e($profileRoleLabel) ?></p>
+                <h1><?= e($profileDisplayName) ?></h1>
+                <p><?= e($isEnglish ? 'WEVA account' : 'Compte WEVA') ?></p>
+                <div class="badge-row">
+                    <?php if (!empty($authUser['phone_e164'])): ?><span class="verified-pill"><?= icon('telephone') ?> <?= e($authUser['phone_e164']) ?></span><?php endif; ?>
+                    <?php if (!empty($authUser['email'])): ?><span class="verified-pill"><?= icon('envelope') ?> <?= e($authUser['email']) ?></span><?php endif; ?>
+                </div>
+                <a class="button button--outline" href="<?= e(page_url('settings')) ?>"><?= e(t('actions.modifyProfile')) ?></a>
+            </div>
+        </div>
+        <?php if ($isProfessional): ?>
+            <div class="verification-progress"><div><strong><?= e($isEnglish ? 'Professional account' : 'Compte professionnel') ?></strong><span><?= e($profileRoleLabel) ?></span></div><p><?= e($isEnglish ? 'Your publishing and management pages are reserved for this role.' : 'Les pages de publication et de gestion sont réservées à ce rôle.') ?></p><a href="<?= e(page_url('publish')) ?>"><?= e(t('actions.publishSpace')) ?> <?= icon('arrow-right') ?></a></div>
+            <a class="owner-dashboard-link" href="<?= e(page_url($profileRole === 'agent' ? 'agent-dashboard' : 'dashboard')) ?>"><span><?= icon('speedometer2') ?></span><div><strong><?= e($isEnglish ? 'Your professional dashboard' : 'Votre tableau de bord professionnel') ?></strong><small><?= e(t('dashboard.summary')) ?></small></div><?= icon('chevron-right') ?></a>
+        <?php endif; ?>
+        <?php
+        $profileItems = [
+            ['requests', $isEnglish ? 'My requests' : 'Mes demandes', 'chat-square-text'],
+            ['favorites', $isEnglish ? 'Favorites' : 'Favoris', 'heart'],
+            ['notifications', $isEnglish ? 'Notifications' : 'Notifications', 'bell'],
+        ];
+        if ($isProfessional) {
+            $profileItems[] = ['owner-listings', $isEnglish ? 'My listings' : 'Mes annonces', 'building'];
+        }
+        ?>
         <div class="profile-menu">
-            <?php foreach ([['requests', 'Mes demandes', '4', 'chat-square-text'], ['favorites', 'Favoris', '6', 'heart'], ['owner-listings', 'Mes annonces', '3', 'building'], ['notifications', 'Notifications', '3 ' . ($isEnglish ? 'new' : 'nouvelles'), 'bell']] as $item): ?><a href="<?= e(page_url($item[0])) ?>"><span><?= icon($item[3]) ?></span><strong><?= e($isEnglish ? ['requests' => 'My requests', 'favorites' => 'Favorites', 'owner-listings' => 'My listings', 'notifications' => 'Notifications'][$item[0]] : $item[1]) ?></strong><small><?= e($item[2]) ?></small><?= icon('chevron-right') ?></a><?php endforeach; ?>
+            <?php foreach ($profileItems as [$targetPage, $label, $iconName]): ?>
+                <a href="<?= e(page_url($targetPage)) ?>"><span><?= icon($iconName) ?></span><strong><?= e($label) ?></strong><?= icon('chevron-right') ?></a>
+            <?php endforeach; ?>
         </div>
         <div class="profile-menu">
             <a href="<?= e(page_url('settings')) ?>"><span><?= icon('globe2') ?></span><strong><?= e(t('settings.language')) ?></strong><small>FR · EN</small><?= icon('chevron-right') ?></a>
             <a href="<?= e(page_url('settings')) ?>"><span><?= icon('gear') ?></span><strong><?= e(t('titles.settings')) ?></strong><?= icon('chevron-right') ?></a>
             <a href="<?= e(page_url('help')) ?>"><span><?= icon('life-preserver') ?></span><strong><?= e(t('footer.help')) ?></strong><?= icon('chevron-right') ?></a>
         </div>
-        <div class="install-card"><span><?= icon('phone') ?></span><div><strong><?= e($isEnglish ? 'Install Weva' : 'Installer Weva') ?></strong><p><?= e($isEnglish ? 'Opens like an app from your home screen.' : 'S’ouvre comme une appli depuis votre écran d’accueil.') ?></p></div><button class="button button--soft button--small" type="button" data-install><?= e(t('actions.install')) ?></button></div><button class="button button--outline button--full" type="button" data-toast="<?= e($isEnglish ? 'You are signed out in this demo.' : 'Vous êtes déconnecté(e) dans cette démonstration.') ?>"><?= e(t('actions.logOut')) ?></button><p class="app-version">Weva v0.2 · <?= e($isEnglish ? 'Made with care in Douala' : 'Fait avec soin à Douala') ?></p>
+        <div class="install-card"><span><?= icon('phone') ?></span><div><strong><?= e($isEnglish ? 'Install Weva' : 'Installer Weva') ?></strong><p><?= e($isEnglish ? 'Opens like an app from your home screen.' : 'S’ouvre comme une appli depuis votre écran d’accueil.') ?></p></div><button class="button button--soft button--small" type="button" data-install><?= e(t('actions.install')) ?></button></div>
+        <form method="post" action="<?= e(page_url('profile')) ?>">
+            <?= auth_csrf_field() ?>
+            <input type="hidden" name="_auth_action" value="logout">
+            <button class="button button--outline button--full" type="submit"><?= e(t('actions.logOut')) ?></button>
+        </form>
+        <p class="app-version">Weva v0.2 · <?= e($isEnglish ? 'Made with care in Douala' : 'Fait avec soin à Douala') ?></p>
     </section>
 
 <?php elseif ($page === 'settings'): ?>
-    <section class="container page-section narrow-page"><div class="page-heading"><p class="eyebrow"><?= e($isEnglish ? 'YOUR DETAILS, YOUR CHOICE' : 'VOS COORDONNÉES, VOTRE CHOIX') ?></p><h1><?= e(t('titles.settings')) ?></h1></div><div class="settings-profile"><div class="avatar">ME</div><div><strong>Mireille Eyenga</strong><span><?= e($isEnglish ? 'Owner · Douala' : 'Propriétaire · Douala') ?></span></div><a class="text-link" href="<?= e(page_url('profile')) ?>"><?= e(t('actions.edit')) ?></a></div>
-        <section class="settings-group"><h2><?= e(t('settings.coordinates')) ?></h2><div class="settings-row"><div><strong><?= e(t('auth.phone')) ?></strong><span><?= e(t('settings.phoneVerified')) ?></span></div><span class="verified-pill"><?= e(t('labels.verified')) ?></span></div><div class="settings-row"><div><strong><?= e($isEnglish ? 'Use this number for WhatsApp' : 'Utiliser ce numéro pour WhatsApp') ?></strong><span><?= e(t('settings.phonePrivacy')) ?></span></div><button class="switch-control is-on" type="button" role="switch" aria-checked="true" data-switch></button></div><div class="settings-row"><div><strong><?= e(t('auth.email')) ?></strong><span><?= e(t('settings.emailAdd')) ?></span></div><button class="text-link" type="button" data-toast="<?= e($isEnglish ? 'Email edit preview.' : 'Aperçu de modification de l’e-mail.') ?>"><?= e(t('actions.edit')) ?></button></div><div class="settings-row"><div><strong><?= e(t('auth.password')) ?></strong></div><button class="text-link" type="button" data-toast="<?= e($isEnglish ? 'Password settings will be connected later.' : 'Les paramètres du mot de passe seront reliés plus tard.') ?>"><?= e(t('actions.edit')) ?></button></div></section>
-        <section class="settings-group"><h2><?= e(t('settings.verification')) ?></h2><div class="settings-row"><div><strong><?= e($isEnglish ? 'Identity' : 'Identité') ?></strong><span><?= e(t('settings.identity')) ?></span></div><span class="verified-pill"><?= icon('patch-check-fill') ?> <?= e(t('labels.verified')) ?></span></div><div class="settings-row"><div><strong><?= e(t('settings.documents')) ?></strong><span>1/3 <?= e($isEnglish ? 'listings · 2 to complete' : 'annonces · 2 à compléter') ?></span></div><a class="button button--soft button--small" href="<?= e(page_url('publish-documents')) ?>"><?= e(t('actions.addDocument')) ?></a></div></section>
-        <section class="settings-group"><h2><?= e(t('settings.payments')) ?></h2><div class="wallet-summary"><div><strong><?= e(t('settings.wallet')) ?></strong><span>300 FCFA</span><small><?= e(t('settings.balance')) ?></small></div><a class="text-link" href="<?= e(page_url('pricing')) ?>"><?= e(t('nav.pricing')) ?></a></div><div class="settings-row"><div><strong><?= e(t('settings.paymentMethods')) ?></strong><span>MTN Mobile Money · •• 12</span></div><button class="text-link" type="button" data-toast="<?= e($isEnglish ? 'Payment method editor preview.' : 'Aperçu de modification du moyen de paiement.') ?>"><?= e(t('actions.edit')) ?></button></div><div class="settings-row"><div><strong><?= e(t('settings.history')) ?></strong><span><?= e($isEnglish ? '3 contacts this month' : '3 contacts ce mois-ci') ?></span></div><a class="text-link" href="<?= e(page_url('wallet')) ?>"><?= e($isEnglish ? 'View' : 'Voir') ?></a></div></section>
+    <section class="container page-section narrow-page"><div class="page-heading"><p class="eyebrow"><?= e($isEnglish ? 'YOUR DETAILS, YOUR CHOICE' : 'VOS COORDONNÉES, VOTRE CHOIX') ?></p><h1><?= e(t('titles.settings')) ?></h1></div><div class="settings-profile"><div class="avatar"><?= e($profileInitials) ?></div><div><strong><?= e($profileDisplayName) ?></strong><span><?= e($profileRoleLabel) ?></span></div><a class="text-link" href="<?= e(page_url('profile')) ?>"><?= e(t('actions.modifyProfile')) ?></a></div>
+        <section class="settings-group"><h2><?= e(t('settings.coordinates')) ?></h2><div class="settings-row"><div><strong><?= e(t('auth.phone')) ?></strong><span><?= e($authUser['phone_e164'] ?: ($isEnglish ? 'Not provided' : 'Non renseigné')) ?></span></div></div><div class="settings-row"><div><strong><?= e(t('auth.email')) ?></strong><span><?= e($authUser['email'] ?: ($isEnglish ? 'Not provided' : 'Non renseigné')) ?></span></div></div><div class="settings-row"><div><strong><?= e(t('auth.password')) ?></strong><span><?= e($isEnglish ? 'Reset it using a secure link.' : 'Réinitialisez-le avec un lien sécurisé.') ?></span></div><a class="text-link" href="<?= e(page_url('forgot-password')) ?>"><?= e($isEnglish ? 'Reset password' : 'Réinitialiser') ?></a></div></section>
+        <?php if ($isProfessional): ?>
+        <section class="settings-group"><h2><?= e(t('settings.verification')) ?></h2><div class="settings-row"><div><strong><?= e($isEnglish ? 'Identity' : 'Identité') ?></strong><span><?= e($isEnglish ? 'Verification status will appear here.' : 'Le statut de vérification apparaîtra ici.') ?></span></div><span class="status-pill"><?= e(t('labels.pending')) ?></span></div><div class="settings-row"><div><strong><?= e(t('settings.documents')) ?></strong><span><?= e($isEnglish ? 'Property documents' : 'Justificatifs des biens') ?></span></div><a class="button button--soft button--small" href="<?= e(page_url('publish-documents')) ?>"><?= e(t('actions.addDocument')) ?></a></div></section>
+        <section class="settings-group"><h2><?= e(t('settings.payments')) ?></h2><div class="wallet-summary"><div><strong><?= e(t('settings.wallet')) ?></strong><span>300 FCFA</span><small><?= e(t('settings.balance')) ?></small></div><a class="text-link" href="<?= e(page_url('pricing')) ?>"><?= e(t('nav.pricing')) ?></a></div><div class="settings-row"><div><strong><?= e(t('settings.paymentMethods')) ?></strong><span><?= e($isEnglish ? 'No payment method connected.' : 'Aucun moyen de paiement connecté.') ?></span></div></div><div class="settings-row"><div><strong><?= e(t('settings.history')) ?></strong><span><?= e($isEnglish ? 'No transactions yet.' : 'Aucune transaction pour le moment.') ?></span></div><a class="text-link" href="<?= e(page_url('wallet')) ?>"><?= e($isEnglish ? 'View' : 'Voir') ?></a></div></section>
+        <?php endif; ?>
         <section class="settings-group"><h2><?= e($isEnglish ? 'NOTIFICATIONS' : 'NOTIFICATIONS') ?></h2><?php foreach (($isEnglish ? ['New interested people|When someone shows interest', 'Shared numbers|When a contact shares their number', 'Availability reminders|Every 7 days per listing', 'Offers and discounts|Group discounts and promotions', 'Receive by SMS too|Helpful if you rarely open the app'] : ['Nouvelles personnes intéressées|Dès que quelqu’un se dit intéressé', 'Numéros partagés|Quand un contact partage son numéro', 'Rappels de disponibilité|Tous les 7 jours par annonce', 'Offres et remises|Remises de groupe, promotions', 'Recevoir aussi par SMS|Utile si vous ouvrez peu l’appli']) as $row): [$title, $desc] = explode('|', $row); ?><div class="settings-row"><div><strong><?= e($title) ?></strong><span><?= e($desc) ?></span></div><button class="switch-control is-on" type="button" role="switch" aria-checked="true" data-switch></button></div><?php endforeach; ?></section>
         <section class="settings-group"><h2><?= e(t('settings.language')) ?></h2><div class="language-choices"><a href="<?= e(switch_language_url('fr')) ?>" class="<?= $locale === 'fr' ? 'is-current' : '' ?>">Français</a><a href="<?= e(switch_language_url('en')) ?>" class="<?= $locale === 'en' ? 'is-current' : '' ?>">English</a></div></section>
-        <button class="button button--outline button--full" type="button" data-toast="<?= e($isEnglish ? 'You are signed out in this demo.' : 'Vous êtes déconnecté(e) dans cette démonstration.') ?>"><?= e(t('actions.logOut')) ?></button><button class="danger-link" type="button" data-toast="<?= e($isEnglish ? 'Account deletion is not active in the frontend demo.' : 'La suppression de compte n’est pas activée dans la démonstration frontend.') ?>"><?= e($isEnglish ? 'Delete my account' : 'Supprimer mon compte') ?></button>
+        <form method="post" action="<?= e(page_url('settings')) ?>"><?= auth_csrf_field() ?><input type="hidden" name="_auth_action" value="logout"><button class="button button--outline button--full" type="submit"><?= e(t('actions.logOut')) ?></button></form>
     </section>
 
 <?php elseif ($page === 'edit-listing'): ?>

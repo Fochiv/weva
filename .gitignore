@@ -3,6 +3,7 @@
 /storage/*.sqlite-*
 /storage/*.db
 /config/database.local.php
+/config/password-reset.local.php
 /.env
 /.env.*
 !/.env.example

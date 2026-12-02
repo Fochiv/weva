@@ -32,6 +32,20 @@ foreach (explode(';', $schema) as $statement) {
 }
 
 if ($driver === 'sqlite') {
+    $userColumns = $pdo->query('PRAGMA table_info(users)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    if (!in_array('auth_version', $userColumns, true)) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 1');
+        $statementCount++;
+    }
+} else {
+    $authVersionColumn = $pdo->query("SHOW COLUMNS FROM users LIKE 'auth_version'")->fetch();
+    if (!is_array($authVersionColumn)) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN auth_version BIGINT UNSIGNED NOT NULL DEFAULT 1');
+        $statementCount++;
+    }
+}
+
+if ($driver === 'sqlite') {
     $verificationSql = $pdo->query(
         "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'verification_records'"
     )->fetchColumn();

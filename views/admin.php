@@ -1,5 +1,12 @@
 <?php
 $isEnglish = $locale === 'en';
+$adminAuthMessages = [
+    'csrf_expired' => ['fr' => 'Le formulaire a expiré. Réessayez.', 'en' => 'The form expired. Please try again.'],
+    'login_invalid' => ['fr' => 'Identifiants incorrects ou compte indisponible.', 'en' => 'The credentials are incorrect or the account is unavailable.'],
+];
+$adminAuthNotice = is_array($authFlash ?? null) && isset($adminAuthMessages[$authFlash['key'] ?? ''])
+    ? $adminAuthMessages[$authFlash['key']][$locale]
+    : null;
 if ($page === 'login'): ?>
     <section class="admin-login-wrap">
         <div class="admin-login-card">
@@ -7,12 +14,15 @@ if ($page === 'login'): ?>
             <p class="eyebrow"><?= e(t('admin.workspace')) ?></p>
             <h1><?= e(t('admin.loginTitle')) ?></h1>
             <p><?= e(t('admin.loginHint')) ?></p>
-            <form data-admin-login>
-                <label class="form-label"><?= e(t('admin.email')) ?><input class="form-control" type="email" autocomplete="username" placeholder="admin@weva.cm" required></label>
-                <label class="form-label"><?= e(t('admin.password')) ?><input class="form-control" type="password" autocomplete="current-password" required></label>
-                <button class="button button--primary button--full" type="submit"><?= e($isEnglish ? 'Open the demo' : 'Ouvrir la démonstration') ?> <?= icon('arrow-right') ?></button>
+            <form method="post" action="<?= e(page_url('login')) ?>">
+                <?= auth_csrf_field() ?>
+                <input type="hidden" name="_auth_action" value="login">
+                <label class="form-label"><?= e(t('admin.email')) ?><input class="form-control" name="identifier" type="email" autocomplete="username" required></label>
+                <label class="form-label"><?= e(t('admin.password')) ?><input class="form-control" name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
+                <button class="button button--primary button--full" type="submit"><?= e(t('nav.login')) ?> <?= icon('arrow-right') ?></button>
             </form>
-            <div class="notice notice--peach"><?= icon('info-circle') ?> <?= e(t('admin.demoNotice')) ?></div>
+            <?php if ($adminAuthNotice !== null): ?><div class="notice notice--peach" role="alert"><?= icon('info-circle') ?> <?= e($adminAuthNotice) ?></div><?php endif; ?>
+            <div class="notice notice--soft"><?= icon('lock-fill') ?> <?= e($isEnglish ? 'Administrator accounts are created through a private server command, never through public sign-up.' : 'Les comptes administrateur sont créés par une commande privée sur le serveur, jamais par une inscription publique.') ?></div>
             <a class="text-link centered-link" href="<?= e(base_url($locale . '/')) ?>"><?= icon('arrow-left') ?> <?= e($isEnglish ? 'Return to public site' : 'Retour au site public') ?></a>
         </div>
     </section>
