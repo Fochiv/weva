@@ -1,0 +1,8 @@
+# Local SQLite data and MySQL credentials
+/storage/*.sqlite
+/storage/*.sqlite-*
+/storage/*.db
+/config/database.local.php
+/.env
+/.env.*
+!/.env.example

@@ -1,0 +1,8 @@
+# Development-only data and local credentials
+/storage/*.sqlite
+/storage/*.sqlite-*
+/storage/*.db
+/config/database.local.php
+/.env
+/.env.*
+!/.env.example

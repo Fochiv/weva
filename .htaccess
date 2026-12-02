@@ -1,5 +1,16 @@
 Options -Indexes
 
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule "(^|/)\." - [F,L]
+    RewriteRule "^(config|database|storage|includes|views|i18n|attached_assets|server)(/|$)" - [F,L,NC]
+    RewriteRule "^(replit\.md|\.replit|WEVA.*\.pdf)$" - [F,L,NC]
+</IfModule>
+
+<FilesMatch "(?i)(\.sqlite(?:-shm|-wal)?|\.db|\.env|\.sql)$">
+    Require all denied
+</FilesMatch>
+
 <FilesMatch "^(pyproject\.toml|uv\.lock)$">
     Require all denied
 </FilesMatch>
