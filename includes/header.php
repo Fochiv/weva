@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#74163A">
     <meta name="description" content="<?= e(t('meta.description')) ?>">
+    <meta name="csrf-token" content="<?= e(auth_csrf_token()) ?>">
     <title><?= e($documentTitle) ?></title>
     <link rel="manifest" href="<?= e(base_url('manifest.webmanifest')) ?>">
     <link rel="icon" href="<?= e(asset('icons/weva-192.png')) ?>" type="image/png">
@@ -13,9 +14,16 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="<?= e(asset('css/app.css')) ?>?v=3" rel="stylesheet">
+    <link href="<?= e(asset('css/app.css')) ?>?v=5" rel="stylesheet">
 </head>
-<body class="<?= $isAdmin ? 'admin-body' : 'public-body' ?>" data-locale="<?= e($locale) ?>" data-base-path="<?= e(app_base_path()) ?>">
+<body class="<?= $isAdmin ? 'admin-body' : 'public-body' ?>"
+      data-locale="<?= e($locale) ?>"
+      data-base-path="<?= e(app_base_path()) ?>"
+      data-authenticated="<?= !$isAdmin && is_array($authUser) && in_array((string) $authUser['role_code'], ['user', 'owner', 'agent'], true) ? 'true' : 'false' ?>"
+      data-collections-url="<?= e(base_url('collections.php')) ?>"
+      data-login-url="<?= e(page_url('login')) ?>"
+      data-collection-favorites="<?= e(json_encode(array_values($collectionFavoriteIds ?? []), JSON_UNESCAPED_SLASHES)) ?>"
+      data-collection-comparisons="<?= e(json_encode(array_values($collectionComparisonIds ?? []), JSON_UNESCAPED_SLASHES)) ?>">
 <?php if ($isAdmin): ?>
     <header class="admin-topbar">
         <a class="brand-mark" href="<?= e(page_url('dashboard')) ?>"><span class="brand-symbol"><?= icon('house-heart-fill') ?></span><span>WEVA <small><?= e(t('admin.workspace')) ?></small></span></a>

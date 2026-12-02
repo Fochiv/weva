@@ -98,11 +98,13 @@ function icon(string $name, string $extra = ''): string
 
 function listing_card(array $listing, bool $showCompare = true, bool $manage = false): void
 {
-    global $locale;
+    global $locale, $collectionFavoriteIds, $collectionComparisonIds;
     $title = (string) ($listing['title'] ?? '');
     $categoryCode = (string) ($listing['category_code'] ?? '');
     $category = t('categories.' . $categoryCode);
     $listingId = (int) ($listing['id'] ?? 0);
+    $isFavorite = in_array($listingId, $collectionFavoriteIds ?? [], true);
+    $isCompared = in_array($listingId, $collectionComparisonIds ?? [], true);
     $detailUrl = function_exists('listing_page_url')
         ? listing_page_url('listing', $listingId, $locale)
         : page_url('listing');
@@ -134,8 +136,8 @@ function listing_card(array $listing, bool $showCompare = true, bool $manage = f
                 <img src="<?= e($imageUrl) ?>" alt="<?= e($title) ?>" loading="lazy">
             </a>
             <?php if ($verified): ?><span class="photo-badge"><?= icon('patch-check-fill') ?> <?= e(t('labels.propertyVerified')) ?></span><?php endif; ?>
-            <button class="icon-button favorite-button" type="button" data-favorite="<?= $listingId ?>" aria-pressed="false" aria-label="<?= e(t('actions.favorite')) ?>"><?= icon('heart') ?></button>
-            <?php if ($showCompare): ?><label class="compare-chip"><input type="checkbox" data-compare="<?= $listingId ?>"> <span><?= e(t('actions.compare')) ?></span></label><?php endif; ?>
+            <button class="icon-button favorite-button" type="button" data-favorite="<?= $listingId ?>" data-favorite-add-label="<?= e(t('actions.favorite')) ?>" data-favorite-remove-label="<?= e(t('actions.removeFavorite')) ?>" aria-pressed="<?= $isFavorite ? 'true' : 'false' ?>" aria-label="<?= e($isFavorite ? t('actions.removeFavorite') : t('actions.favorite')) ?>"><?= icon('heart') ?></button>
+            <?php if ($showCompare): ?><label class="compare-chip"><input type="checkbox" data-compare="<?= $listingId ?>" <?= $isCompared ? 'checked' : '' ?>> <span><?= e(t('actions.compare')) ?></span></label><?php endif; ?>
         </div>
         <div class="listing-card__body">
             <div class="listing-card__eyebrow"><span class="category-dot category-dot--<?= e($categoryCode) ?>"></span><?= e($category) ?></div>

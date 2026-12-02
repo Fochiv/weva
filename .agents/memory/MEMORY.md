@@ -1,0 +1,1 @@
+- [MariaDB test server](mariadb-test-server.md) — Sandboxed MariaDB initialization can fail even when its temporary data directory remains usable for isolated compatibility tests.

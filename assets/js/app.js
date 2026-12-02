@@ -17,7 +17,7 @@
     function readIds(key) {
         try {
             const value = JSON.parse(localStorage.getItem(key) || "[]");
-            return Array.isArray(value) ? value : [];
+            return Array.isArray(value) ? value.map(String) : [];
         } catch {
             return [];
         }
@@ -26,54 +26,36 @@
     function saveIds(key, ids) {
         try {
             localStorage.setItem(key, JSON.stringify(ids));
+            return true;
         } catch {
-            showToast(lang === "en" ? "Your browser could not save this demo choice." : "Le navigateur n’a pas pu enregistrer ce choix de démonstration.");
+            showToast(lang === "en" ? "Your browser could not save this selection." : "Le navigateur n’a pas pu enregistrer cette sélection.");
+            return false;
         }
     }
 
-    document.querySelectorAll("[data-favorite]").forEach((button) => {
-        const saved = readIds("weva-demo-favorites");
-        const id = button.dataset.favorite;
-        button.setAttribute("aria-pressed", String(saved.includes(id)));
-        button.addEventListener("click", () => {
-            const current = readIds("weva-demo-favorites");
-            const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
-            saveIds("weva-demo-favorites", next);
-            button.setAttribute("aria-pressed", String(next.includes(id)));
-            if (new URLSearchParams(location.search).get("p") === "favorites") applyListingFilters();
-            showToast(next.includes(id)
-                ? (lang === "en" ? "Added to your demo favorites." : "Ajouté à vos favoris de démonstration.")
-                : (lang === "en" ? "Removed from your demo favorites." : "Retiré de vos favoris de démonstration."));
-        });
-    });
+    function readBodyIds(dataKey) {
+        try {
+            const value = JSON.parse(document.body.dataset[dataKey] || "[]");
+            return Array.isArray(value) ? value.map(String) : [];
+        } catch {
+            return [];
+        }
+    }
 
+    const authenticated = document.body.dataset.authenticated === "true";
+    const collectionEndpoint = document.body.dataset.collectionsUrl || "";
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    const loginUrl = document.body.dataset.loginUrl || `/${lang}/?p=login`;
+    let favoriteIds = new Set(authenticated
+        ? readBodyIds("collectionFavorites")
+        : readIds("weva-demo-favorites"));
     const compareKey = "weva-demo-compare";
-    document.querySelectorAll("[data-compare]").forEach((control) => {
-        const id = control.dataset.compare;
-        if (control instanceof HTMLInputElement) control.checked = readIds(compareKey).includes(id);
-        control.addEventListener("change", () => toggleCompare(control, id));
-        if (!(control instanceof HTMLInputElement)) {
-            control.addEventListener("click", () => toggleCompare(control, id));
-        }
-    });
-
-    function toggleCompare(control, id) {
-        let selected = readIds(compareKey);
-        if (selected.includes(id)) {
-            selected = selected.filter((item) => item !== id);
-        } else if (selected.length < 3) {
-            selected.push(id);
-        } else {
-            if (control instanceof HTMLInputElement) control.checked = false;
-            showToast(lang === "en" ? "Compare up to three spaces at a time." : "Vous pouvez comparer jusqu’à trois espaces.");
-            return;
-        }
-        saveIds(compareKey, selected);
-        if (control instanceof HTMLInputElement) control.checked = selected.includes(id);
-        updateCompareTray(selected);
-    }
+    let comparisonIds = new Set(authenticated
+        ? readBodyIds("collectionComparisons")
+        : readIds(compareKey));
 
     function updateCompareTray(selected) {
+        if (document.body.classList.contains("admin-body")) return;
         const count = selected.length;
         let tray = document.querySelector("[data-compare-tray]");
         if (count < 2) {
@@ -90,10 +72,176 @@
         tray.querySelector("strong").textContent = lang === "en" ? `Compare ${count} spaces` : `Comparer ${count} espaces`;
         tray.querySelector("span").textContent = lang === "en" ? "See rent, move-in costs and amenities side by side." : "Comparez loyers, coûts d’entrée et équipements.";
         const link = tray.querySelector("a");
-        link.href = `${basePath}/${lang}/?p=compare&ids=${encodeURIComponent(selected.join(","))}`;
+        link.href = `${basePath}/${lang}/?p=compare`;
         link.textContent = lang === "en" ? "Compare →" : "Comparer →";
     }
-    updateCompareTray(readIds(compareKey));
+
+    function updateCollectionControls() {
+        document.querySelectorAll("[data-favorite]").forEach((button) => {
+            const isSaved = favoriteIds.has(String(button.dataset.favorite));
+            button.setAttribute("aria-pressed", String(isSaved));
+            button.setAttribute("aria-label", isSaved
+                ? (button.dataset.favoriteRemoveLabel || (lang === "en" ? "Remove from favorites" : "Retirer des favoris"))
+                : (button.dataset.favoriteAddLabel || (lang === "en" ? "Add to favorites" : "Ajouter aux favoris")));
+        });
+        document.querySelectorAll("[data-compare]").forEach((control) => {
+            const isSelected = comparisonIds.has(String(control.dataset.compare));
+            if (control instanceof HTMLInputElement) {
+                control.checked = isSelected;
+            } else {
+                control.setAttribute("aria-pressed", String(isSelected));
+            }
+        });
+        updateCompareTray([...comparisonIds]);
+    }
+
+    async function sendCollectionRequest(payload) {
+        const response = await fetch(collectionEndpoint, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-CSRF-Token": csrfToken,
+            },
+            body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result?.ok) {
+            throw new Error(result?.error || "save_failed");
+        }
+        return result;
+    }
+
+    function showCollectionLoginPrompt() {
+        let prompt = document.querySelector("[data-collection-login-prompt]");
+        if (!prompt) {
+            prompt = document.createElement("div");
+            prompt.className = "notice notice--soft collection-login-prompt";
+            prompt.dataset.collectionLoginPrompt = "";
+            prompt.setAttribute("role", "status");
+            const message = document.createElement("span");
+            message.textContent = lang === "en"
+                ? "Your selection stays in this browser. Sign in to find it on all your devices."
+                : "Votre sélection reste dans ce navigateur. Connectez-vous pour la retrouver sur tous vos appareils.";
+            const link = document.createElement("a");
+            link.className = "text-link";
+            link.href = loginUrl;
+            link.textContent = lang === "en" ? "Sign in" : "Se connecter";
+            prompt.append(message, link);
+            document.querySelector("main.app-shell")?.prepend(prompt);
+        }
+    }
+
+    let collectionReady = Promise.resolve();
+    if (authenticated) {
+        const pendingFavorites = readIds("weva-demo-favorites");
+        const pendingComparisons = readIds(compareKey);
+        if (pendingFavorites.length || pendingComparisons.length) {
+            collectionReady = sendCollectionRequest({
+                action: "sync",
+                favorites: pendingFavorites,
+                comparisons: pendingComparisons,
+            }).then((result) => {
+                favoriteIds = new Set((result.favorites || []).map(String));
+                comparisonIds = new Set((result.comparisons || []).map(String));
+                localStorage.removeItem("weva-demo-favorites");
+                localStorage.removeItem(compareKey);
+                updateCollectionControls();
+            }).catch(() => {
+                showToast(lang === "en"
+                    ? "Your browser choices have not synced yet. Reload this page to try again."
+                    : "Vos choix du navigateur n’ont pas encore été synchronisés. Réessayez en rechargeant cette page.");
+            });
+        }
+    }
+    updateCollectionControls();
+
+    document.querySelectorAll("[data-favorite]").forEach((button) => {
+        button.addEventListener("click", async () => {
+            await collectionReady;
+            const id = String(button.dataset.favorite);
+            const saved = !favoriteIds.has(id);
+            if (authenticated) {
+                button.disabled = true;
+                try {
+                    const result = await sendCollectionRequest({ action: "favorite", listing_id: Number(id), saved });
+                    favoriteIds = new Set((result.favorites || []).map(String));
+                    updateCollectionControls();
+                    if (new URLSearchParams(location.search).get("p") === "favorites") applyListingFilters();
+                    showToast(saved
+                        ? (lang === "en" ? "Listing added to your favorites." : "Annonce ajoutée à vos favoris.")
+                        : (lang === "en" ? "Listing removed from your favorites." : "Annonce retirée de vos favoris."));
+                } catch {
+                    showToast(lang === "en"
+                        ? "Your selection could not be saved. Check your connection and try again."
+                        : "La sélection n’a pas pu être enregistrée. Vérifiez votre connexion et réessayez.");
+                } finally {
+                    button.disabled = false;
+                }
+                return;
+            }
+
+            const pending = new Set(readIds("weva-demo-favorites"));
+            if (saved) pending.add(id);
+            else pending.delete(id);
+            if (!saveIds("weva-demo-favorites", [...pending])) return;
+            favoriteIds = pending;
+            updateCollectionControls();
+            showCollectionLoginPrompt();
+        });
+    });
+
+    document.querySelectorAll("[data-compare]").forEach((control) => {
+        const id = String(control.dataset.compare);
+        const changeSelection = async (shouldSelect) => {
+            await collectionReady;
+            const selected = new Set(comparisonIds);
+            if (shouldSelect) selected.add(id);
+            else selected.delete(id);
+            if (selected.size > 3) {
+                updateCollectionControls();
+                showToast(lang === "en"
+                    ? "Compare up to three listings at a time."
+                    : "Vous pouvez comparer jusqu’à trois annonces.");
+                return;
+            }
+
+            if (authenticated) {
+                try {
+                    const result = await sendCollectionRequest({
+                        action: "compare",
+                        listing_ids: [...selected].map(Number),
+                    });
+                    comparisonIds = new Set((result.comparisons || []).map(String));
+                } catch {
+                    updateCollectionControls();
+                    showToast(lang === "en"
+                        ? "Your selection could not be saved. Check your connection and try again."
+                        : "La sélection n’a pas pu être enregistrée. Vérifiez votre connexion et réessayez.");
+                    return;
+                }
+            } else {
+                if (!saveIds(compareKey, [...selected])) {
+                    updateCollectionControls();
+                    return;
+                }
+                comparisonIds = selected;
+                if (shouldSelect) showCollectionLoginPrompt();
+            }
+
+            updateCollectionControls();
+            if (new URLSearchParams(location.search).get("p") === "compare") {
+                location.assign(`${basePath}/${lang}/?p=compare`);
+            }
+        };
+
+        if (control instanceof HTMLInputElement) {
+            control.addEventListener("change", () => changeSelection(control.checked));
+        } else {
+            control.addEventListener("click", () => changeSelection(!comparisonIds.has(id)));
+        }
+    });
 
     const menuToggle = document.querySelector("[data-menu-toggle]");
     const mobileMenu = document.querySelector("[data-mobile-menu]");
@@ -225,12 +373,11 @@
         const verifiedOnly = verifiedControl instanceof HTMLInputElement
             ? verifiedControl.checked
             : (verifiedControl?.classList.contains("is-selected") || false);
-        const favoriteIds = readIds("weva-demo-favorites");
-        if (favoritesCount) favoritesCount.textContent = String(favoriteIds.length);
+        if (favoritesCount) favoritesCount.textContent = String(favoriteIds.size);
         let visible = 0;
         document.querySelectorAll("[data-listing-card]").forEach((card) => {
             const favoriteId = card.querySelector("[data-favorite]")?.dataset.favorite;
-            const favoriteMatches = !favoritesPage || (favoriteId !== undefined && favoriteIds.includes(favoriteId));
+            const favoriteMatches = !favoritesPage || (favoriteId !== undefined && favoriteIds.has(favoriteId));
             const categoryMatches = (!activeCategory || card.dataset.category === activeCategory)
                 && (activeFavoriteCategory === "all" || card.dataset.category === activeFavoriteCategory)
                 && favoriteMatches

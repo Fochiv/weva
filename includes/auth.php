@@ -49,7 +49,7 @@ function auth_csrf_is_valid(): bool
 {
     auth_start_session();
     $expected = $_SESSION['_csrf_token'] ?? '';
-    $provided = $_POST['_csrf'] ?? '';
+    $provided = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
 
     return is_string($expected)
         && $expected !== ''

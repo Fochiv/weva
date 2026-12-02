@@ -8,6 +8,7 @@ require __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/listings.php';
 require_once __DIR__ . '/includes/listing-media.php';
+require_once __DIR__ . '/includes/collections.php';
 auth_start_session();
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
@@ -122,6 +123,8 @@ $managedListingImages = [];
 $managedListingDocuments = [];
 $managedListingAmenities = [];
 $selectedListings = [];
+$collectionFavoriteIds = [];
+$collectionComparisonIds = [];
 $adminReviewListings = [];
 $adminListingCounts = ['total' => 0, 'published' => 0, 'pending' => 0, 'verified' => 0];
 $listingNotFound = false;
@@ -130,9 +133,16 @@ if (is_array($authUser) && in_array((string) $authUser['role_code'], ['owner', '
     $myListings = listing_manager_list((int) $authUser['id']);
     $myListingCounts = listing_count_by_status((int) $authUser['id']);
 }
+if (is_array($authUser) && in_array((string) $authUser['role_code'], ['user', 'owner', 'agent'], true)) {
+    $collectionFavoriteIds = collection_favorite_ids((int) $authUser['id']);
+    $collectionComparisonIds = collection_comparison_ids((int) $authUser['id']);
+}
 
 if ($page === 'home') {
     $listings = $featured;
+}
+if ($page === 'favorites' && is_array($authUser)) {
+    $listings = collection_favorite_listings((int) $authUser['id']);
 }
 
 if ($page === 'listing') {
@@ -178,8 +188,7 @@ if (in_array($page, ['publish-location', 'publish-details', 'publish-photos', 'p
 }
 
 if ($page === 'compare') {
-    $rawIds = is_string($_GET['ids'] ?? null) ? $_GET['ids'] : '';
-    $selectedListings = listing_find_public_many(array_slice(explode(',', $rawIds), 0, 3));
+    $selectedListings = listing_find_public_many($collectionComparisonIds);
 }
 
 if ($isAdmin && in_array($page, ['dashboard', 'listings', 'verifications'], true)) {
