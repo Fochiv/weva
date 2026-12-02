@@ -444,6 +444,12 @@ fieldset legend { margin-bottom: 10px; font-weight: 700; }
 .request-progress span::before { position: absolute; top: 0; right: 0; left: 0; height: 3px; border-radius: 3px; background: var(--line); content: ""; }
 .request-progress span.is-done::before { background: var(--olive); }
 .inline-phone-form { display: grid; gap: 11px; }
+.request-date { margin: 0; color: var(--ink-soft); font-size: .72rem; }
+.request-history { border-top: 1px solid var(--line); padding-top: 10px; }
+.request-history summary { color: var(--plum); font-size: .76rem; font-weight: 700; cursor: pointer; }
+.request-history ol { display: grid; gap: 6px; margin: 10px 0 0; padding-left: 18px; color: var(--ink-soft); font-size: .72rem; }
+.request-history li { display: flex; justify-content: space-between; gap: 10px; }
+.request-history time { color: #96868d; font-size: .68rem; }
 .inline-phone-form label, .form-label { display: grid; gap: 6px; font-size: .82rem; font-weight: 600; }
 .inline-phone-form small, .form-label small { color: var(--ink-soft); font-weight: 400; }
 .phone-input { display: flex; min-height: 48px; align-items: center; gap: 9px; border: 1px solid var(--line-dark); border-radius: 10px; padding: 0 13px; background: var(--white); }
@@ -569,12 +575,13 @@ textarea.form-control { min-height: 100px; }
 .owner-listing-card--large > img { min-height: 190px; }
 .owner-listing-card--large .owner-listing-copy h2 { font-size: 1.35rem; }
 .owner-requests-list { display: grid; gap: 8px; margin-top: 16px; }
-.owner-request-card { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 13px 5px; padding: 11px; background: var(--white); }
+.owner-request-card { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: start; gap: 10px; border: 1px solid var(--line); border-radius: 13px 5px; padding: 12px; background: var(--white); }
 .owner-request-info { min-width: 0; flex: 1; }
 .owner-request-info strong, .owner-request-info span, .owner-request-info small { display: block; }
 .owner-request-info strong { font-size: .83rem; }
-.owner-request-info span, .owner-request-info small { overflow: hidden; color: var(--ink-soft); font-size: .71rem; text-overflow: ellipsis; white-space: nowrap; }
+.owner-request-info span, .owner-request-info small { color: var(--ink-soft); font-size: .71rem; }
 .owner-request-card > .icon-button { width: 36px; height: 36px; }
+.owner-request-actions { display: flex; flex-wrap: wrap; grid-column: 2 / -1; gap: 7px; }
 .pricing-table { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .pricing-table > div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: .82rem; }
 .pricing-table > div:last-child { border-bottom: 0; }

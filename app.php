@@ -9,6 +9,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/listings.php';
 require_once __DIR__ . '/includes/listing-media.php';
 require_once __DIR__ . '/includes/collections.php';
+require_once __DIR__ . '/includes/requests.php';
 auth_start_session();
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
@@ -88,6 +89,13 @@ if ($isAdmin) {
     }
 }
 
+if (!$isAdmin && in_array($page, ['accept-first', 'accept-single', 'accept-group'], true)) {
+    auth_redirect_to_page('owner-requests', $locale);
+}
+if (!$isAdmin && in_array($page, ['contact-flow', 'contact-unlocked'], true)) {
+    auth_redirect_to_page('requests', $locale);
+}
+
 if (!$isAdmin && $page === 'photo-guide') {
     $photoListingId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
     auth_redirect_to_page(
@@ -100,6 +108,7 @@ if (!$isAdmin && $page === 'photo-guide') {
 
 $authUser = auth_current_user();
 listing_handle_post($page, $locale, $authUser, $isAdmin);
+weva_request_handle_post($page, $locale, $authUser);
 
 $listingFilters = [
     'q' => is_string($_GET['q'] ?? null) ? $_GET['q'] : '',
@@ -125,6 +134,13 @@ $managedListingAmenities = [];
 $selectedListings = [];
 $collectionFavoriteIds = [];
 $collectionComparisonIds = [];
+$requestListing = null;
+$requestListingIsOwn = false;
+$myRequests = [];
+$professionalRequests = [];
+$requestHistoryByRequestId = [];
+$notificationItems = [];
+$notificationUnreadCount = 0;
 $adminReviewListings = [];
 $adminListingCounts = ['total' => 0, 'published' => 0, 'pending' => 0, 'verified' => 0];
 $listingNotFound = false;
@@ -136,6 +152,36 @@ if (is_array($authUser) && in_array((string) $authUser['role_code'], ['owner', '
 if (is_array($authUser) && in_array((string) $authUser['role_code'], ['user', 'owner', 'agent'], true)) {
     $collectionFavoriteIds = collection_favorite_ids((int) $authUser['id']);
     $collectionComparisonIds = collection_comparison_ids((int) $authUser['id']);
+    $notificationUnreadCount = weva_notification_unread_count((int) $authUser['id']);
+    if ($page === 'notifications') {
+        $notificationItems = weva_notifications_for_user((int) $authUser['id']);
+    }
+    if ($page === 'requests') {
+        $myRequests = weva_request_list_for_user((int) $authUser['id']);
+    }
+    if (in_array((string) $authUser['role_code'], ['owner', 'agent'], true)
+        && in_array($page, ['dashboard', 'agent-dashboard', 'owner-requests'], true)
+    ) {
+        $professionalRequests = weva_request_list_for_manager((int) $authUser['id']);
+    }
+}
+
+if ($page === 'request') {
+    $requestListingId = filter_var($_GET['listing_id'] ?? null, FILTER_VALIDATE_INT);
+    if ($requestListingId !== false && $requestListingId !== null && $requestListingId > 0) {
+        $requestListing = listing_find_public((int) $requestListingId, false);
+        if (is_array($requestListing) && is_array($authUser)) {
+            $requestListingIsOwn = listing_can_manage((int) $requestListing['id'], (int) $authUser['id']);
+        }
+    }
+}
+
+if ($myRequests !== [] || $professionalRequests !== []) {
+    $requestIds = array_merge(
+        array_column($myRequests, 'id'),
+        array_column($professionalRequests, 'id')
+    );
+    $requestHistoryByRequestId = weva_request_history_for_ids($requestIds);
 }
 
 if ($page === 'home') {
@@ -198,7 +244,6 @@ if ($isAdmin && in_array($page, ['dashboard', 'listings', 'verifications'], true
 
 $authFlash = auth_flash_take();
 $copy = require __DIR__ . '/i18n/' . ($locale === 'en' ? 'en' : 'fr') . '.php';
-require __DIR__ . '/includes/data.php';
 
 $pageTitle = $isAdmin
     ? ($page === 'login' ? t('admin.loginTitle') : t('admin.nav.' . $page))

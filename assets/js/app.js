@@ -439,7 +439,16 @@
         button.addEventListener("click", () => {
             document.querySelectorAll("[data-request-tab]").forEach((item) => item.classList.remove("is-active"));
             button.classList.add("is-active");
-            showToast(lang === "en" ? "Request filter changed." : "Filtre des demandes modifié.");
+            const tab = button.dataset.requestTab || "all";
+            document.querySelectorAll("[data-request-card]").forEach((card) => {
+                const status = card.dataset.requestStatus;
+                const matches = tab === "all"
+                    || (tab === "active" && ["pending", "accepted"].includes(status))
+                    || (tab === "done" && ["refused", "cancelled"].includes(status))
+                    || (tab === "pending" && status === "pending")
+                    || (tab === "accepted" && status === "accepted");
+                card.hidden = !matches;
+            });
         });
     });
 
