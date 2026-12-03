@@ -6,6 +6,7 @@ $isAdmin ??= false;
 
 require __DIR__ . '/includes/helpers.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/listings.php';
 require_once __DIR__ . '/includes/listing-media.php';
 require_once __DIR__ . '/includes/collections.php';
@@ -37,7 +38,7 @@ $publicPages = [
     'delete-listing', 'contact-flow', 'accept-first', 'accept-single',
     'accept-group', 'contact-unlocked', 'help',
 ];
-$adminPages = ['login', 'dashboard', 'users', 'listings', 'verifications', 'requests', 'transactions', 'settings'];
+$adminPages = ['login', 'dashboard', 'users', 'listings', 'verifications', 'requests', 'transactions', 'settings', 'audit'];
 $validPages = $isAdmin ? $adminPages : $publicPages;
 if (!in_array($page, $validPages, true)) {
     $page = $isAdmin ? 'login' : 'home';
@@ -108,6 +109,7 @@ if (!$isAdmin && $page === 'photo-guide') {
 
 $authUser = auth_current_user();
 if ($isAdmin) {
+    weva_admin_handle_post($page, $locale, $authUser);
     weva_billing_handle_admin_post($page, $locale, $authUser);
 } elseif (is_array($authUser)) {
     try {
@@ -157,6 +159,22 @@ $billingAdminConfig = [];
 $adminBillingTransactions = [];
 $adminBillingMetrics = ['transaction_count' => 0, 'total_debits' => 0, 'total_refunds' => 0];
 $adminRequestItems = [];
+$adminMetrics = [
+    'users_total' => 0,
+    'owners' => 0,
+    'agents' => 0,
+    'suspended_users' => 0,
+    'requests_total' => 0,
+    'transactions_total' => 0,
+    'wallet_balance' => 0,
+];
+$adminUserFilters = ['q' => '', 'role' => '', 'status' => '', 'offset' => 0];
+$adminUsers = [];
+$adminListings = [];
+$adminListingFilters = ['q' => '', 'status' => ''];
+$adminCategories = [];
+$adminListingTypes = [];
+$adminAuditEvents = [];
 $adminReviewListings = [];
 $adminListingCounts = ['total' => 0, 'published' => 0, 'pending' => 0, 'verified' => 0];
 $listingNotFound = false;
@@ -197,6 +215,38 @@ if ($isAdmin && $page === 'settings') {
 if ($isAdmin && $page === 'transactions') {
     $adminBillingTransactions = weva_billing_admin_transactions();
     $adminBillingMetrics = weva_billing_admin_metrics();
+}
+if ($isAdmin && in_array($page, ['dashboard', 'users'], true)) {
+    $adminMetrics = weva_admin_dashboard_metrics();
+}
+if ($isAdmin && $page === 'users') {
+    $adminUserFilters = [
+        'q' => is_string($_GET['q'] ?? null) ? trim(substr($_GET['q'], 0, 120)) : '',
+        'role' => is_string($_GET['role'] ?? null) ? $_GET['role'] : '',
+        'status' => is_string($_GET['status'] ?? null) ? $_GET['status'] : '',
+        'offset' => max(0, (int) ($_GET['offset'] ?? 0)),
+    ];
+    $adminUsers = weva_admin_user_list(
+        $adminUserFilters['q'],
+        $adminUserFilters['role'],
+        $adminUserFilters['status'],
+        50,
+        $adminUserFilters['offset']
+    );
+}
+if ($isAdmin && $page === 'listings') {
+    $adminListingFilters = [
+        'q' => is_string($_GET['q'] ?? null) ? trim(substr($_GET['q'], 0, 120)) : '',
+        'status' => is_string($_GET['status'] ?? null) ? $_GET['status'] : '',
+    ];
+    $adminListings = listing_admin_all($adminListingFilters['q'], $adminListingFilters['status']);
+}
+if ($isAdmin && $page === 'settings') {
+    $adminCategories = weva_admin_category_list();
+    $adminListingTypes = weva_admin_listing_type_list();
+}
+if ($isAdmin && in_array($page, ['dashboard', 'audit'], true)) {
+    $adminAuditEvents = weva_admin_audit_list($page === 'dashboard' ? 6 : 100);
 }
 if ($isAdmin && $page === 'requests') {
     $adminRequestItems = weva_request_admin_list();
@@ -273,9 +323,18 @@ if ($page === 'compare') {
     $selectedListings = listing_find_public_many($collectionComparisonIds);
 }
 
-if ($isAdmin && in_array($page, ['dashboard', 'listings', 'verifications'], true)) {
+if ($isAdmin && in_array($page, ['dashboard', 'listings', 'verifications', 'settings'], true)) {
     $adminReviewListings = listing_admin_review_list();
     $adminListingCounts = listing_admin_counts();
+}
+if ($isAdmin && $page === 'verifications' && isset($_GET['id'])) {
+    $reviewListingId = filter_var($_GET['id'], FILTER_VALIDATE_INT);
+    if ($reviewListingId !== false && $reviewListingId !== null && $reviewListingId > 0) {
+        $adminReviewListings = array_values(array_filter(
+            $adminReviewListings,
+            static fn (array $listing): bool => (int) $listing['id'] === (int) $reviewListingId
+        ));
+    }
 }
 
 $authFlash = auth_flash_take();

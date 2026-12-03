@@ -345,6 +345,30 @@ function listing_admin_review_list(): array
     )->fetchAll();
 }
 
+function listing_admin_all(string $search = '', string $status = '', int $limit = 100): array
+{
+    $where = ['l.deleted_at IS NULL'];
+    $params = [];
+    $search = trim(substr($search, 0, 120));
+    if ($search !== '') {
+        $where[] = '(l.title LIKE ? OR loc.city LIKE ? OR loc.district LIKE ? OR up.display_name LIKE ? OR owner.email LIKE ?)';
+        $like = '%' . $search . '%';
+        array_push($params, $like, $like, $like, $like, $like);
+    }
+    if (in_array($status, ['draft', 'published', 'hidden'], true)) {
+        $where[] = 'l.status = ?';
+        $params[] = $status;
+    }
+    $limit = max(1, min(200, $limit));
+    $statement = weva_db()->prepare(
+        listing_select_sql()
+        . ' WHERE ' . implode(' AND ', $where)
+        . ' ORDER BY l.updated_at DESC, l.id DESC LIMIT ' . $limit
+    );
+    $statement->execute($params);
+    return $statement->fetchAll();
+}
+
 function listing_admin_counts(): array
 {
     $row = weva_db()->query(
@@ -722,18 +746,21 @@ function listing_admin_review(int $listingId, int $adminId, string $decision, st
     if (!in_array($decision, ['approved', 'rejected'], true) || $listingId < 1 || $adminId < 1) {
         throw new InvalidArgumentException('Choose a valid verification decision.');
     }
-    $pdo = weva_db();
-    $documents = $pdo->prepare(
-        "SELECT COUNT(*) FROM listing_documents
-         WHERE listing_id = ? AND status IN ('pending', 'rejected')"
-    );
-    $documents->execute([$listingId]);
-    if ((int) $documents->fetchColumn() < 1) {
-        throw new InvalidArgumentException('A listing needs a submitted ownership document before it can be reviewed.');
+    if (strlen($note) > 1000) {
+        throw new InvalidArgumentException('The verification note is too long.');
     }
-
+    $pdo = weva_db();
     $pdo->beginTransaction();
     try {
+        weva_admin_require_actor($pdo, $adminId);
+        $documents = $pdo->prepare(
+            "SELECT COUNT(*) FROM listing_documents
+             WHERE listing_id = ? AND status IN ('pending', 'rejected')"
+        );
+        $documents->execute([$listingId]);
+        if ((int) $documents->fetchColumn() < 1) {
+            throw new InvalidArgumentException('A listing needs a submitted ownership document before it can be reviewed.');
+        }
         $updateListing = $pdo->prepare(
             'UPDATE listings SET verification_status = ?, updated_at = CURRENT_TIMESTAMP
              WHERE id = ? AND deleted_at IS NULL'
@@ -770,6 +797,15 @@ function listing_admin_review(int $listingId, int $adminId, string $decision, st
             );
             $updateRecord->execute([$decision, $adminId, substr($note, 0, 1000), (int) $recordId]);
         }
+        weva_admin_write_log(
+            $pdo,
+            $adminId,
+            $decision === 'approved' ? 'listing_verification_approved' : 'listing_verification_rejected',
+            'listing',
+            $listingId,
+            $decision === 'approved' ? 'Property documents approved' : 'Property documents rejected',
+            ['decision' => $decision, 'note' => trim($note)]
+        );
         $pdo->commit();
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
@@ -814,8 +850,13 @@ function listing_handle_post(string $page, string $locale, ?array $user, bool $i
             if ((string) ($user['role_code'] ?? '') !== 'admin' || $action !== 'review_verification') {
                 throw new RuntimeException('This action is not available.');
             }
-            $decision = (string) ($_POST['decision'] ?? '');
-            listing_admin_review($listingId, $userId, $decision, (string) ($_POST['review_note'] ?? ''));
+            $decisionInput = $_POST['decision'] ?? null;
+            $noteInput = $_POST['review_note'] ?? '';
+            if (!is_string($decisionInput) || !is_string($noteInput)) {
+                throw new InvalidArgumentException('The verification decision is invalid.');
+            }
+            $decision = $decisionInput;
+            listing_admin_review($listingId, $userId, $decision, $noteInput);
             auth_flash_set($decision === 'approved' ? 'listing_verified' : 'listing_verification_rejected');
             auth_redirect_to_page('verifications', $locale, true);
         }

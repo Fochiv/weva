@@ -14,7 +14,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="<?= e(asset('css/app.css')) ?>?v=8" rel="stylesheet">
+    <link href="<?= e(asset('css/app.css')) ?>?v=9" rel="stylesheet">
 </head>
 <body class="<?= $isAdmin ? 'admin-body' : 'public-body' ?>"
       data-locale="<?= e($locale) ?>"
@@ -29,7 +29,7 @@
         <a class="brand-mark" href="<?= e(page_url('dashboard')) ?>"><span class="brand-symbol"><?= icon('house-heart-fill') ?></span><span>WEVA <small><?= e(t('admin.workspace')) ?></small></span></a>
         <?php if ($page !== 'login'): ?>
             <nav class="admin-topnav" aria-label="<?= e(t('admin.navigation')) ?>">
-                <?php foreach (['dashboard', 'users', 'listings', 'verifications', 'requests', 'transactions', 'settings'] as $adminLink): ?>
+                <?php foreach (['dashboard', 'users', 'listings', 'verifications', 'requests', 'transactions', 'audit', 'settings'] as $adminLink): ?>
                     <a class="<?= $page === $adminLink ? 'is-active' : '' ?>" href="<?= e(page_url($adminLink)) ?>"><?= e(t('admin.nav.' . $adminLink)) ?></a>
                 <?php endforeach; ?>
             </nav>

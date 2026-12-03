@@ -8,7 +8,10 @@ The app uses native PHP and PDO; no Composer packages or framework are required.
 - Local PHP: `php database/migrate.php && php -S 0.0.0.0:5000 -t . server/router.php`
 - French: `/fr/`
 - English: `/en/`
-- Separate administration demo: `/admin/login.php`
+- Separate administrator workspace: `/admin/login.php`
+- The administrator workspace uses `/admin/fr/` and `/admin/en/`; only active administrator accounts can open it.
+- Run the isolated database tests with `php tests/admin.test.php` and `php tests/billing.test.php`. They use temporary SQLite databases by default.
+- For MySQL compatibility tests, set `WEVA_TEST_DB_DRIVER=mysql` and configure the existing database variables for a disposable database named `weva_billing_test`; the tests refuse any other database name.
 - Replit defaults to SQLite at `storage/weva.sqlite`. The file is ignored by Git and blocked from web access.
 
 ## Run on WampServer
@@ -32,7 +35,7 @@ Hostinger uses the same MySQL schema. Supply connection settings through environ
 
 New pages should keep their French and English copy together in the page file where practical. The current prototype still uses the shared `i18n/fr.php` and `i18n/en.php` dictionaries; migrate existing pages separately if requested.
 
-Accounts, listings, favorites, comparison sets, contact requests, status history, and in-app notifications use the configured database. Owners and agents can create, edit, publish, hide, mark rented, and remove listings; public search and comparison use published, available records. Listing photos and supporting documents are stored under private storage, and only an administrator’s approval enables the verified-property badge. A visitor’s unsynced favorite or comparison choices stay in that browser and merge into the account after sign-in. Contact requests do not create internal messages; a requester’s WhatsApp number is disclosed only after acceptance and explicit sharing. WEVA credit debits, pricing rules, and automatic refunds are stored in the database. External payment providers and top-ups are not enabled until one is selected. Most other administrative actions remain demonstrations. Admin pages are not linked from public navigation.
+Accounts, listings, favorites, comparison sets, contact requests, status history, and in-app notifications use the configured database. Owners and agents can create, edit, publish, hide, mark rented, and remove listings; public search and comparison use published, available records. Listing photos and supporting documents are stored under private storage, and only an administrator’s approval enables the verified-property badge. The administrator workspace reads live accounts, listings, requests, wallet transactions, and category settings. Administrators can review property documents, suspend or reactivate public accounts, and review the audit history; sensitive changes are checked server-side, revoke old sessions when needed, and are written to `admin_logs`. Private documents are served through an access-checked endpoint. A visitor’s unsynced favorite or comparison choices stay in that browser and merge into the account after sign-in. Contact requests do not create internal messages; a requester’s WhatsApp number is disclosed only after acceptance and explicit sharing. WEVA credit debits, pricing rules, and automatic refunds are stored in the database. External payment providers and top-ups are not enabled until one is selected. Admin pages are not linked from public navigation.
 
 ## WEVA credit and refunds
 

@@ -851,6 +851,9 @@ textarea.form-control { min-height: 100px; }
 .admin-search input { width: 100%; height: 41px; border: 0; outline: 0; }
 .admin-toolbar > select { width: auto; min-width: 130px; min-height: 41px; font-size: .78rem; }
 .admin-toolbar > input { width: auto; font-size: .78rem; }
+.admin-user-action { display: flex; min-width: 220px; align-items: center; gap: 6px; }
+.admin-user-action .form-control { min-width: 105px; max-width: 155px; font-size: .72rem; }
+.admin-pagination { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
 .admin-member { display: flex; align-items: center; gap: 8px; }
 .admin-member > div { display: grid; }
 .admin-member .avatar { width: 34px; height: 34px; font-size: .7rem; }
@@ -864,6 +867,7 @@ textarea.form-control { min-height: 100px; }
 .admin-settings-nav { display: grid; gap: 4px; border: 1px solid var(--line); border-radius: 13px 5px; padding: 8px; background: var(--white); }
 .admin-settings-nav a { border-radius: 8px; padding: 10px; color: var(--ink-soft); font-size: .78rem; }
 .admin-settings-nav a.is-active, .admin-settings-nav a:hover { color: var(--plum); background: #fbf0f2; font-weight: 700; }
+.admin-settings-subtitle { margin: 20px 0 8px; font-size: .95rem; }
 .admin-settings-layout hr { margin: 20px 0; border-color: var(--line); }
 
 .toast-region { position: fixed; z-index: 100; right: 16px; bottom: 18px; display: grid; gap: 8px; width: min(370px,calc(100% - 32px)); }

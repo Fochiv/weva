@@ -1,8 +1,8 @@
-const CACHE_NAME = "weva-static-v9";
+const CACHE_NAME = "weva-static-v10";
 const APP_BASE = new URL(".", self.location).pathname.replace(/\/$/, "");
 const assetUrl = (path) => `${APP_BASE}${path}`;
 const STATIC_ASSETS = [
-  `${assetUrl("/assets/css/app.css")}?v=8`,
+  `${assetUrl("/assets/css/app.css")}?v=9`,
   `${assetUrl("/assets/js/app.js")}?v=7`,
   assetUrl("/assets/icons/weva-192.png"),
   assetUrl("/assets/icons/weva-512.png")
@@ -31,7 +31,7 @@ self.addEventListener("fetch", (event) => {
   const imageName = url.pathname.startsWith(imagesPrefix) ? url.pathname.slice(imagesPrefix.length) : "";
   const publicStaticAsset = staticDirectories.some((prefix) => url.pathname.startsWith(prefix))
     || (/^listing-[a-z-]+\.svg$/.test(imageName));
-  const versionedCodeAsset = url.search === "?v=6"
+  const versionedCodeAsset = /^\?v=\d+$/.test(url.search)
     && [assetUrl("/assets/css/app.css"), assetUrl("/assets/js/app.js")].includes(url.pathname);
   const adminPrefix = assetUrl("/admin/");
   if (request.mode === "navigate" || (url.search && !versionedCodeAsset) || url.pathname.startsWith(adminPrefix) || !publicStaticAsset) return;

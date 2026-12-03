@@ -329,6 +329,18 @@ function listing_stream_image(int $imageId, bool $preview = false): void
     readfile($path);
 }
 
+function listing_document_access_allowed(int $listingId, array $user): bool
+{
+    if ($listingId < 1 || (int) ($user['id'] ?? 0) < 1 || (string) ($user['status'] ?? '') !== 'active') {
+        return false;
+    }
+    if ((string) ($user['role_code'] ?? '') === 'admin') {
+        return true;
+    }
+    return in_array((string) ($user['role_code'] ?? ''), ['owner', 'agent'], true)
+        && listing_can_manage($listingId, (int) $user['id']);
+}
+
 function listing_stream_document(int $documentId): void
 {
     if ($documentId < 1 || !function_exists('auth_current_user')) {
@@ -350,8 +362,7 @@ function listing_stream_document(int $documentId): void
         http_response_code(404);
         exit;
     }
-    $isAdmin = (string) ($user['role_code'] ?? '') === 'admin';
-    if (!$isAdmin && !listing_can_manage((int) $document['listing_id'], (int) $user['id'])) {
+    if (!listing_document_access_allowed((int) $document['listing_id'], $user)) {
         http_response_code(404);
         exit;
     }
