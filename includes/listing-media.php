@@ -5,7 +5,23 @@ require_once __DIR__ . '/listings.php';
 
 function listing_storage_root(): string
 {
-    return dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads';
+    $environmentPath = getenv('WEVA_PRIVATE_STORAGE_DIR');
+    $configuredPath = $environmentPath === false
+        ? trim((string) (weva_database_config()['storage_path'] ?? ''))
+        : trim($environmentPath);
+    if ($configuredPath === '') {
+        return dirname(__DIR__) . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads';
+    }
+    if (!preg_match('~^(?:[A-Za-z]:[\\\\/]|/)~', $configuredPath)) {
+        throw new RuntimeException('The private upload directory must be an absolute path.');
+    }
+    $normalizedPath = rtrim(str_replace('\\', DIRECTORY_SEPARATOR, $configuredPath), DIRECTORY_SEPARATOR);
+    if ($normalizedPath === '' || $normalizedPath === DIRECTORY_SEPARATOR
+        || preg_match('/^[A-Za-z]:$/', $normalizedPath) === 1
+    ) {
+        throw new RuntimeException('The private upload directory cannot be a filesystem root.');
+    }
+    return $normalizedPath;
 }
 
 function listing_private_file_path(string $relativePath): ?string
@@ -17,9 +33,13 @@ function listing_private_file_path(string $relativePath): ?string
     if (!str_starts_with($normalized, 'storage/uploads/listings/')) {
         return null;
     }
-    $absolute = realpath(dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $normalized));
+    $relativePath = substr($normalized, strlen('storage/uploads/'));
     $root = realpath(listing_storage_root());
-    if ($absolute === false || $root === false || !is_file($absolute)) {
+    if ($root === false) {
+        return null;
+    }
+    $absolute = realpath($root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath));
+    if ($absolute === false || !is_file($absolute)) {
         return null;
     }
     $rootPrefix = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;

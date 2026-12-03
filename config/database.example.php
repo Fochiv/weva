@@ -5,6 +5,8 @@ declare(strict_types=1);
 // Never commit database.local.php or place real credentials in this example.
 return [
     'driver' => 'mysql',
+    // Optional absolute path outside public_html for private photo/document uploads.
+    'storage_path' => '',
     'mysql' => [
         'host' => 'localhost',
         'port' => 3306,

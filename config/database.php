@@ -1,11 +1,14 @@
 <?php
 declare(strict_types=1);
 
+$isReplitRuntime = getenv('REPL_ID') !== false || getenv('REPLIT_DEV_DOMAIN') !== false;
 $config = [
-    'driver' => 'sqlite',
+    // Replit keeps an isolated SQLite file; non-Replit hosting fails closed to MySQL.
+    'driver' => $isReplitRuntime ? 'sqlite' : 'mysql',
     'sqlite_path' => dirname(__DIR__) . '/storage/weva.sqlite',
+    'storage_path' => '',
     'mysql' => [
-        'host' => '127.0.0.1',
+        'host' => 'localhost',
         'port' => 3306,
         'database' => '',
         'username' => '',
@@ -26,6 +29,7 @@ if (is_file($localConfigPath)) {
 $environmentVariables = [
     'driver' => 'WEVA_DB_DRIVER',
     'sqlite_path' => 'WEVA_SQLITE_PATH',
+    'storage_path' => 'WEVA_PRIVATE_STORAGE_DIR',
     'mysql.host' => 'WEVA_DB_HOST',
     'mysql.port' => 'WEVA_DB_PORT',
     'mysql.database' => 'WEVA_DB_NAME',

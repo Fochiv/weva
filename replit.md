@@ -10,9 +10,9 @@ The app uses native PHP and PDO; no Composer packages or framework are required.
 - English: `/en/`
 - Separate administrator workspace: `/admin/login.php`
 - The administrator workspace uses `/admin/fr/` and `/admin/en/`; only active administrator accounts can open it.
-- Run the isolated database tests with `php tests/admin.test.php` and `php tests/billing.test.php`. They use temporary SQLite databases by default.
+- Run the isolated database tests with `php tests/admin.test.php`, `php tests/billing.test.php`, and `php tests/deployment.test.php`. They use temporary SQLite databases by default.
 - For MySQL compatibility tests, set `WEVA_TEST_DB_DRIVER=mysql` and configure the existing database variables for a disposable database named `weva_billing_test`; the tests refuse any other database name.
-- Replit defaults to SQLite at `storage/weva.sqlite`. The file is ignored by Git and blocked from web access.
+- Replit defaults to SQLite at `storage/weva.sqlite`. Outside Replit, MySQL is the default so a missing production config fails instead of creating a SQLite database. The Replit file is ignored by Git and blocked from web access.
 
 ## Run on WampServer
 
@@ -24,7 +24,7 @@ The app uses native PHP and PDO; no Composer packages or framework are required.
 6. URL rewriting is not required for page routes. Keep Apache overrides enabled and `mod_rewrite` active so private folders and dotfiles stay blocked. Internet access is needed for Bootstrap, Bootstrap Icons, and the web fonts loaded from CDNs.
 7. Create the first administrator from a private terminal with `php database/create-admin.php`; the password is entered without being written into the project or command history. Admin accounts cannot be registered from the public site.
 
-Hostinger uses the same MySQL schema. Supply connection settings through environment variables or a server-only `config/database.local.php`; never commit real credentials.
+Hostinger uses the same MySQL schema. Supply connection settings through environment variables or a server-only `config/database.local.php`; never commit real credentials. Set `storage_path` there to an absolute uploads directory outside `public_html` when available. See `HOSTINGER_DEPLOYMENT.md` for the shared-host checklist; it is preparation only, not a completed Hostinger preproduction or deployment.
 
 ## Accounts
 

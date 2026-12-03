@@ -21,6 +21,7 @@ $privateDirectories = [
     'i18n',
     'attached_assets',
     'server',
+    'tests',
 ];
 foreach ($segments as $segment) {
     if (in_array(strtolower($segment), $privateDirectories, true)) {
@@ -31,6 +32,7 @@ foreach ($segments as $segment) {
 
 $privateRootFiles = [
     'replit.md',
+    'hostinger_deployment.md',
     'weva — maquettes mobiles (fr).pdf',
     'composer.json',
     'composer.lock',
