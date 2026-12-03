@@ -582,6 +582,8 @@ textarea.form-control { min-height: 100px; }
 .owner-request-info span, .owner-request-info small { color: var(--ink-soft); font-size: .71rem; }
 .owner-request-card > .icon-button { width: 36px; height: 36px; }
 .owner-request-actions { display: flex; flex-wrap: wrap; grid-column: 2 / -1; gap: 7px; }
+.owner-request-card > .muted, .owner-request-card > .contact-number, .owner-request-card > .request-history { grid-column: 1 / -1; }
+.owner-request-card > .contact-number { width: 100%; }
 .pricing-table { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .pricing-table > div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: .82rem; }
 .pricing-table > div:last-child { border-bottom: 0; }

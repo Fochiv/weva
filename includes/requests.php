@@ -57,7 +57,9 @@ function weva_request_insert_notification(PDO $pdo, int $userId, int $requestId,
     if ($userId < 1) {
         return;
     }
-    [$fr, $en] = weva_request_notification_copy($type);
+    $localizedCopy = weva_request_notification_copy($type);
+    $fr = $localizedCopy['fr'];
+    $en = $localizedCopy['en'];
     $statement = $pdo->prepare(
         'INSERT INTO notifications
             (user_id, notification_type, title_fr, title_en, body_fr, body_en, payload_json)
@@ -138,6 +140,9 @@ function weva_request_history_label(array $event, string $locale): string
     if ($note === 'request_created') {
         return $locale === 'en' ? 'Request sent' : 'Demande envoyée';
     }
+    if ($note === 'phone_shared') {
+        return $locale === 'en' ? 'Number shared' : 'Numéro partagé';
+    }
     return match ($status) {
         'accepted' => $locale === 'en' ? 'Accepted' : 'Acceptée',
         'refused' => $locale === 'en' ? 'Declined' : 'Refusée',
@@ -179,18 +184,29 @@ function weva_request_create(int $requesterId, array $input): int
     }
 
     $pdo = weva_db();
-    $active = $pdo->prepare(
-        "SELECT id FROM requests
-         WHERE listing_id = ? AND requester_user_id = ? AND status IN ('pending', 'accepted')
-         LIMIT 1"
-    );
-    $active->execute([$listingId, $requesterId]);
-    if ($active->fetchColumn() !== false) {
-        throw new WevaRequestActionException('request_duplicate');
-    }
-
     $pdo->beginTransaction();
     try {
+        $listingCheckSql = "SELECT id FROM listings
+                            WHERE id = ? AND status = 'published' AND availability_status = 'available'
+                              AND deleted_at IS NULL";
+        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+            $listingCheckSql .= ' FOR UPDATE';
+        }
+        $listingCheck = $pdo->prepare($listingCheckSql);
+        $listingCheck->execute([$listingId]);
+        if ($listingCheck->fetchColumn() === false) {
+            throw new WevaRequestActionException('request_listing_unavailable');
+        }
+        $active = $pdo->prepare(
+            "SELECT id FROM requests
+             WHERE listing_id = ? AND requester_user_id = ? AND status IN ('pending', 'accepted')
+             LIMIT 1"
+        );
+        $active->execute([$listingId, $requesterId]);
+        if ($active->fetchColumn() !== false) {
+            throw new WevaRequestActionException('request_duplicate');
+        }
+
         $statement = $pdo->prepare(
             'INSERT INTO requests
                 (listing_id, requester_user_id, intent, preferred_visit_period, status)
@@ -354,6 +370,7 @@ function weva_request_share_phone(int $requestId, int $requesterId, string $phon
             throw new WevaRequestActionException('request_share_unavailable');
         }
 
+        weva_request_insert_history($pdo, $requestId, $requesterId, 'accepted', 'accepted', 'phone_shared');
         weva_request_notify_managers($pdo, (int) $request['listing_id'], $requestId, 'phone_shared');
         $pdo->commit();
     } catch (Throwable $error) {
@@ -378,12 +395,16 @@ function weva_request_list_for_user(int $userId): array
                 agent_profile.display_name AS agent_display_name,
                 requester_profile.whatsapp_number AS current_whatsapp_number,
                 CASE
-                    WHEN r.phone_shared_at IS NOT NULL AND l.agent_user_id IS NOT NULL
-                         AND agent_profile.whatsapp_consent_at IS NOT NULL
-                        THEN COALESCE(NULLIF(agent_profile.whatsapp_number, \'\'), agent.phone_e164)
-                    WHEN r.phone_shared_at IS NOT NULL AND l.agent_user_id IS NULL
-                         AND owner_profile.whatsapp_consent_at IS NOT NULL
-                        THEN COALESCE(NULLIF(owner_profile.whatsapp_number, \'\'), owner.phone_e164)
+                    WHEN r.phone_shared_at IS NOT NULL THEN COALESCE(
+                        CASE
+                            WHEN l.agent_user_id IS NOT NULL AND agent_profile.whatsapp_consent_at IS NOT NULL
+                                THEN COALESCE(NULLIF(agent_profile.whatsapp_number, \'\'), agent.phone_e164)
+                        END,
+                        CASE
+                            WHEN owner_profile.whatsapp_consent_at IS NOT NULL
+                                THEN COALESCE(NULLIF(owner_profile.whatsapp_number, \'\'), owner.phone_e164)
+                        END
+                    )
                     ELSE NULL
                 END AS manager_whatsapp_number
          FROM requests r
