@@ -107,6 +107,15 @@ if (!$isAdmin && $page === 'photo-guide') {
 }
 
 $authUser = auth_current_user();
+if ($isAdmin) {
+    weva_billing_handle_admin_post($page, $locale, $authUser);
+} elseif (is_array($authUser)) {
+    try {
+        weva_billing_process_due_refunds(25);
+    } catch (Throwable $error) {
+        error_log('WEVA automatic refund processing failed: ' . $error->getMessage());
+    }
+}
 listing_handle_post($page, $locale, $authUser, $isAdmin);
 weva_request_handle_post($page, $locale, $authUser);
 
@@ -141,6 +150,13 @@ $professionalRequests = [];
 $requestHistoryByRequestId = [];
 $notificationItems = [];
 $notificationUnreadCount = 0;
+$walletBalance = 0;
+$walletTransactions = [];
+$billingRules = [];
+$billingAdminConfig = [];
+$adminBillingTransactions = [];
+$adminBillingMetrics = ['transaction_count' => 0, 'total_debits' => 0, 'total_refunds' => 0];
+$adminRequestItems = [];
 $adminReviewListings = [];
 $adminListingCounts = ['total' => 0, 'published' => 0, 'pending' => 0, 'verified' => 0];
 $listingNotFound = false;
@@ -164,6 +180,26 @@ if (is_array($authUser) && in_array((string) $authUser['role_code'], ['user', 'o
     ) {
         $professionalRequests = weva_request_list_for_manager((int) $authUser['id']);
     }
+    if (in_array((string) $authUser['role_code'], ['owner', 'agent'], true)) {
+        $walletBalance = weva_billing_wallet_balance((int) $authUser['id']);
+        if (in_array($page, ['wallet', 'settings'], true)) {
+            $walletTransactions = weva_billing_wallet_transactions((int) $authUser['id']);
+        }
+    }
+}
+
+if (!$isAdmin && $page === 'pricing') {
+    $billingRules = weva_billing_rules();
+}
+if ($isAdmin && $page === 'settings') {
+    $billingAdminConfig = weva_billing_admin_config();
+}
+if ($isAdmin && $page === 'transactions') {
+    $adminBillingTransactions = weva_billing_admin_transactions();
+    $adminBillingMetrics = weva_billing_admin_metrics();
+}
+if ($isAdmin && $page === 'requests') {
+    $adminRequestItems = weva_request_admin_list();
 }
 
 if ($page === 'request') {

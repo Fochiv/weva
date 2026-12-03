@@ -405,7 +405,7 @@ fieldset { min-width: 0; margin: 22px 0; padding: 0; border: 0; }
 fieldset legend { margin-bottom: 10px; font-weight: 700; }
 .choice-card { position: relative; display: flex; min-height: 70px; align-items: center; gap: 12px; margin-bottom: 9px; border: 1px solid var(--line); border-radius: 13px 5px; padding: 12px; cursor: pointer; }
 .choice-card.is-selected { border-color: var(--plum); background: #fff6f4; box-shadow: inset 0 0 0 1px var(--plum); }
-.choice-card input, .choice-pills input, .payment-option input { position: absolute; opacity: 0; }
+.choice-card input, .choice-pills input { position: absolute; opacity: 0; }
 .choice-card > span { display: grid; place-items: center; width: 41px; height: 41px; border-radius: 50%; color: var(--plum); background: var(--peach-soft); font-size: 1.1rem; }
 .choice-card > strong { font-size: .88rem; }
 .choice-pills { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -584,6 +584,25 @@ textarea.form-control { min-height: 100px; }
 .owner-request-actions { display: flex; flex-wrap: wrap; grid-column: 2 / -1; gap: 7px; }
 .owner-request-card > .muted, .owner-request-card > .contact-number, .owner-request-card > .request-history { grid-column: 1 / -1; }
 .owner-request-card > .contact-number { width: 100%; }
+.bulk-accept-panel { display: grid; gap: 14px; margin: 18px 0; border: 1px solid var(--line); border-radius: 16px 6px; padding: 16px; background: var(--white); box-shadow: 0 8px 24px rgba(41,20,28,.04); }
+.bulk-accept-heading { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.bulk-accept-heading h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.bulk-accept-heading p { margin: 0; color: var(--ink-soft); font-size: .78rem; }
+.bulk-accept-heading > span { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; color: var(--plum); background: var(--peach-soft); }
+.bulk-request-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 7px; }
+.bulk-request-options label { display: flex; align-items: center; gap: 8px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 9px; cursor: pointer; }
+.bulk-request-options input { flex: none; accent-color: var(--plum); }
+.bulk-request-options span { overflow: hidden; font-size: .78rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.bulk-request-options small { margin-left: auto; color: var(--ink-soft); font-size: .66rem; white-space: nowrap; }
+.bulk-accept-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.bulk-accept-footer > div { display: grid; gap: 3px; font-size: .75rem; }
+.bulk-accept-footer small { color: var(--ink-soft); font-size: .68rem; }
+.bulk-affordability { margin: 0; color: #9b2635; font-size: .76rem; font-weight: 650; }
+.transaction-amount--debit { color: #9b2635 !important; }
+.transaction-amount--credit { color: var(--olive) !important; }
+.input-with-suffix { display: flex; align-items: center; gap: 7px; }
+.input-with-suffix .form-control { min-width: 0; }
+.input-with-suffix > span { flex: none; color: var(--ink-soft); font-size: .72rem; }
 .pricing-table { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .pricing-table > div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: .82rem; }
 .pricing-table > div:last-child { border-bottom: 0; }
@@ -596,6 +615,7 @@ textarea.form-control { min-height: 100px; }
 .process-list p { margin: 4px 0 0; color: var(--ink-soft); font-size: .8rem; }
 .price-hero { display: grid; justify-items: center; margin-block: 20px; border-radius: var(--leaf-radius); padding: 24px; color: var(--cream); background: var(--plum); text-align: center; }
 .price-hero > strong { font-size: clamp(2.3rem, 10vw, 3.8rem); font-weight: 700; }
+.price-hero > .price-hero-statement { max-width: 18ch; font-size: clamp(1.45rem, 6vw, 2.1rem); line-height: 1.18; }
 .price-hero > p { margin: 15px 0; color: rgba(255,244,232,.8); font-size: .8rem; }
 .price-split { display: flex; gap: 26px; }
 .price-split span { font-size: 1rem; font-weight: 700; }
@@ -749,16 +769,6 @@ textarea.form-control { min-height: 100px; }
 .pricing-breakdown > div:last-of-type { border-bottom: 0; }
 .pricing-breakdown .cost-total { margin: 0; padding-top: 12px; }
 .pricing-breakdown > p { margin: 0; color: var(--ink-soft); font-size: .75rem; text-align: right; }
-.payment-options { display: grid; gap: 8px; margin-bottom: 14px; }
-.payment-option { position: relative; display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px 5px; padding: 10px; }
-.payment-option.is-selected { border-color: var(--plum); background: #fff8f7; }
-.payment-option > span:nth-of-type(2) { flex: 1; }
-.payment-option strong, .payment-option small { display: block; }
-.payment-option strong { font-size: .8rem; }
-.payment-option small { color: var(--ink-soft); font-size: .72rem; }
-.payment-logo { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px 4px; color: var(--plum); background: var(--peach-soft); font-weight: 700; }
-.payment-logo--mtn { color: #634400; background: #ffe187; font-size: .63rem; }
-.payment-logo--orange { color: var(--white); background: #f07822; font-size: .7rem; }
 .group-people { display: grid; gap: 4px; }
 .success-hero { display: grid; justify-items: center; gap: 9px; padding: 24px 12px; text-align: center; }
 .success-icon { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; color: var(--olive); background: var(--green-soft); font-size: 1.5rem; }
@@ -1081,6 +1091,10 @@ textarea.form-control { min-height: 100px; }
     .owner-request-card { flex-wrap: wrap; }
     .owner-request-card .owner-request-info { flex-basis: calc(100% - 55px); }
     .owner-request-card .button, .owner-request-card .icon-button { margin-left: auto; }
+    .bulk-accept-panel { padding: 12px; }
+    .bulk-request-options { grid-template-columns: 1fr; }
+    .bulk-accept-footer { align-items: stretch; flex-direction: column; }
+    .bulk-accept-footer .button { width: 100%; }
     .publish-toolbar { font-size: .71rem; }
     .publish-toolbar .back-link { font-size: .73rem; }
     .publish-toolbar .text-link { font-size: .68rem; }

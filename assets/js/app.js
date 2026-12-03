@@ -444,12 +444,44 @@
                 const status = card.dataset.requestStatus;
                 const matches = tab === "all"
                     || (tab === "active" && ["pending", "accepted"].includes(status))
-                    || (tab === "done" && ["refused", "cancelled"].includes(status))
+                    || (tab === "done" && ["refused", "cancelled", "expired"].includes(status))
                     || (tab === "pending" && status === "pending")
                     || (tab === "accepted" && status === "accepted");
                 card.hidden = !matches;
             });
         });
+    });
+
+    document.querySelectorAll("[data-bulk-accept]").forEach((form) => {
+        const checkboxes = [...form.querySelectorAll("[data-bulk-request]")];
+        const countElement = form.querySelector("[data-bulk-count]");
+        const totalElement = form.querySelector("[data-bulk-total]");
+        const submitButton = form.querySelector("[data-bulk-submit]");
+        const affordabilityNotice = form.querySelector("[data-bulk-affordability]");
+        const numberFormatter = new Intl.NumberFormat(lang === "en" ? "en-US" : "fr-FR");
+
+        const refreshQuote = () => {
+            const selectedCount = checkboxes.filter((checkbox) => checkbox.checked).length;
+            const groupFiveStart = Number(form.dataset.groupFiveStart || 5);
+            const groupTenStart = Number(form.dataset.groupTenStart || 10);
+            const rate = selectedCount >= groupTenStart
+                ? Number(form.dataset.groupTenRate || 0)
+                : (selectedCount >= groupFiveStart
+                    ? Number(form.dataset.groupFiveRate || 0)
+                    : Number(form.dataset.individualRate || 0));
+            const firstContactFree = form.dataset.firstFree === "1";
+            const total = Math.max(0, selectedCount - (firstContactFree && selectedCount > 0 ? 1 : 0)) * rate;
+            const walletBalance = Number(form.dataset.walletBalance ?? -1);
+            const insufficient = walletBalance >= 0 && total > walletBalance;
+
+            if (countElement) countElement.textContent = String(selectedCount);
+            if (totalElement) totalElement.textContent = `${numberFormatter.format(total)} FCFA`;
+            if (submitButton) submitButton.disabled = selectedCount < 2 || insufficient;
+            if (affordabilityNotice) affordabilityNotice.hidden = selectedCount < 2 || !insufficient;
+        };
+
+        checkboxes.forEach((checkbox) => checkbox.addEventListener("change", refreshQuote));
+        refreshQuote();
     });
 
     document.querySelector("[data-tour-start]")?.addEventListener("click", () => {

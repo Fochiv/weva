@@ -1,9 +1,9 @@
-const CACHE_NAME = "weva-static-v7";
+const CACHE_NAME = "weva-static-v9";
 const APP_BASE = new URL(".", self.location).pathname.replace(/\/$/, "");
 const assetUrl = (path) => `${APP_BASE}${path}`;
 const STATIC_ASSETS = [
-  `${assetUrl("/assets/css/app.css")}?v=6`,
-  `${assetUrl("/assets/js/app.js")}?v=6`,
+  `${assetUrl("/assets/css/app.css")}?v=8`,
+  `${assetUrl("/assets/js/app.js")}?v=7`,
   assetUrl("/assets/icons/weva-192.png"),
   assetUrl("/assets/icons/weva-512.png")
 ];

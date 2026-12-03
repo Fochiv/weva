@@ -28,6 +28,9 @@ $requestMessageKeys = [
     'request_accepted_by_manager' => 'requestFlow.acceptedByManager',
     'request_refused_by_manager' => 'requestFlow.refusedByManager',
     'request_cancelled_by_user' => 'requestFlow.cancelledByUser',
+    'request_group_accepted' => 'requestFlow.groupAccepted',
+    'wallet_insufficient' => 'requestFlow.walletInsufficient',
+    'wallet_unavailable' => 'requestFlow.walletUnavailable',
     'request_phone_shared' => 'requestFlow.phoneShared',
     'notifications_marked_read' => 'requestFlow.notificationsRead',
     'request_listing_unavailable' => 'requestFlow.listingUnavailable',
@@ -261,11 +264,12 @@ if ($listingFlashNotice !== null): ?>
                     <article class="request-card" data-request-card data-request-status="<?= e($request['status']) ?>">
                         <div class="request-card__top">
                             <div class="request-property"><img src="<?= e(asset('images/listing-apartment.svg')) ?>" alt=""><div><strong><?= e($request['listing_title']) ?></strong><span><?= e($requestLocation !== '' ? $requestLocation : ($isEnglish ? 'Cameroon' : 'Cameroun')) ?> · <?= e(weva_request_intent_label($request['intent'], $locale)) ?><?= weva_request_period_label($request['preferred_visit_period'], $locale) !== '' ? ' · ' . e(weva_request_period_label($request['preferred_visit_period'], $locale)) : '' ?></span></div></div>
-                            <span class="status-pill <?= $request['status'] === 'accepted' ? 'status-pill--accepted' : (in_array($request['status'], ['refused', 'cancelled'], true) ? 'status-pill--warning' : '') ?>"><?= e(weva_request_status_label($request['status'], $locale)) ?></span>
+                            <span class="status-pill <?= $request['status'] === 'accepted' ? 'status-pill--accepted' : (in_array($request['status'], ['refused', 'cancelled', 'expired'], true) ? 'status-pill--warning' : '') ?>"><?= e(weva_request_status_label($request['status'], $locale)) ?></span>
                         </div>
                         <p class="request-date"><?= e(t('requestFlow.updated')) ?> · <?= e($request['updated_at']) ?><?= $request['manager_name'] !== '' ? ' · ' . e($request['manager_name']) : '' ?></p>
                         <?php if ($request['status'] === 'accepted' && $request['phone_shared_at'] === null): ?>
                             <div class="notice notice--olive"><?= icon('check-circle-fill') ?> <?= e(t('requests.acceptedMessage')) ?></div>
+                            <?php if (!empty($request['expires_at'])): ?><p class="muted"><?= e(t('requestFlow.shareBefore')) ?> <?= e($request['expires_at']) ?></p><?php endif; ?>
                             <form class="inline-phone-form" method="post" action="<?= e(page_url('requests')) ?>">
                                 <?= auth_csrf_field() ?>
                                 <input type="hidden" name="_request_action" value="share_phone">
@@ -279,6 +283,8 @@ if ($listingFlashNotice !== null): ?>
                             <?php if ($whatsappUrl !== null): ?><a class="button button--whatsapp button--small" href="<?= e($whatsappUrl) ?>" target="_blank" rel="noopener noreferrer"><?= icon('whatsapp') ?> <?= e(t('actions.whatsapp')) ?></a><?php endif; ?>
                         <?php elseif ($request['status'] === 'refused'): ?>
                             <p class="body-copy"><?= e($isEnglish ? 'The professional declined this request.' : 'Le professionnel a refusé cette demande.') ?></p>
+                        <?php elseif ($request['status'] === 'expired'): ?>
+                            <div class="notice notice--soft"><?= icon('clock-history') ?> <?= e(t('requestFlow.expiredMessage')) ?></div>
                         <?php endif; ?>
                         <?php if ($canCancelRequest): ?>
                             <form method="post" action="<?= e(page_url('requests')) ?>">
@@ -466,7 +472,8 @@ if ($listingFlashNotice !== null): ?>
                         . ($notificationRequestId > 0 ? '&request_id=' . $notificationRequestId : '');
                     $notificationIcon = match ($notification['notification_type']) {
                         'request_accepted' => 'check-circle-fill',
-                        'request_refused', 'request_cancelled' => 'x-circle-fill',
+                        'request_refused', 'request_cancelled', 'request_refunded' => 'x-circle-fill',
+                        'request_expired' => 'clock-history',
                         'phone_shared' => 'telephone-fill',
                         default => 'people-fill',
                     };
@@ -495,9 +502,21 @@ if ($listingFlashNotice !== null): ?>
         <?php else: ?>
             <article class="dashboard-request-group">
                 <?php foreach (array_slice($professionalRequests, 0, 3) as $request): ?>
-                    <?php $requestId = (int) $request['id']; ?>
+                    <?php
+                    $requestId = (int) $request['id'];
+                    $dashboardQuote = $request['status'] === 'pending'
+                        ? weva_billing_quote((int) $request['listing_id'], (int) $request['billing_owner_id'], 1)
+                        : null;
+                    $dashboardWalletOwner = (int) $request['billing_owner_id'] === (int) $authUser['id'];
+                    $dashboardCanAccept = $dashboardQuote === null
+                        || !$dashboardWalletOwner
+                        || $dashboardQuote['total_amount'] <= $dashboardQuote['balance_amount'];
+                    $dashboardAcceptAmount = $dashboardQuote !== null && $dashboardQuote['first_contact_free']
+                        ? t('billing.firstFreeRate')
+                        : ($dashboardQuote !== null ? weva_billing_format_amount((int) $dashboardQuote['total_amount'], $locale) : '');
+                    ?>
                     <div class="owner-request-row"><span class="avatar"><?= e($request['requester_initials']) ?></span><div><strong><?= e($request['requester_name'] !== '' ? $request['requester_name'] : ($isEnglish ? 'WEVA member' : 'Membre WEVA')) ?></strong><small><?= e($request['listing_title']) ?> · <?= e(weva_request_intent_label($request['intent'], $locale)) ?><?= weva_request_period_label($request['preferred_visit_period'], $locale) !== '' ? ' · ' . e(weva_request_period_label($request['preferred_visit_period'], $locale)) : '' ?></small></div>
-                        <?php if ($request['status'] === 'pending'): ?><form method="post" action="<?= e(page_url($page)) ?>"><?= auth_csrf_field() ?><input type="hidden" name="_request_action" value="accept"><input type="hidden" name="request_id" value="<?= $requestId ?>"><button class="button button--primary button--small" type="submit"><?= e(t('actions.accept')) ?></button></form>
+                        <?php if ($request['status'] === 'pending'): ?><form method="post" action="<?= e(page_url($page)) ?>"><?= auth_csrf_field() ?><input type="hidden" name="_request_action" value="accept"><input type="hidden" name="request_id" value="<?= $requestId ?>"><button class="button button--primary button--small" type="submit" <?= $dashboardCanAccept ? '' : 'disabled' ?>><?= e(t('actions.accept')) ?> · <?= e($dashboardAcceptAmount) ?></button></form>
                         <?php else: ?><span class="status-pill <?= $request['status'] === 'accepted' ? 'status-pill--accepted' : 'status-pill--warning' ?>"><?= e(weva_request_status_label($request['status'], $locale)) ?></span><?php endif; ?>
                     </div>
                 <?php endforeach; ?>
@@ -521,10 +540,21 @@ if ($listingFlashNotice !== null): ?>
     </section>
 
 <?php elseif ($page === 'pricing'): ?>
+    <?php
+    $billingIndividual = $billingRules['individual_contact'];
+    $billingGroupFive = $billingRules['group_5_to_9'];
+    $billingGroupTen = $billingRules['group_10_plus'];
+    $groupFiveStart = (int) $billingGroupFive['min_people'];
+    $groupTenStart = (int) $billingGroupTen['min_people'];
+    ?>
     <section class="container page-section narrow-page"><div class="page-heading"><p class="eyebrow"><?= e($isEnglish ? 'NO INTERNAL MESSAGING' : 'PAS DE MESSAGERIE INTERNE') ?></p><h1><?= e($pageHeading) ?></h1><p><?= e(t('owner.howTitle')) ?></p></div>
         <div class="process-list"><?php for ($i = 1; $i <= 4; $i++): ?><article><span class="process-number"><?= $i ?></span><div><strong><?= e(t('owner.how' . $i)) ?></strong><p><?= e(t('owner.how' . $i . 'Text')) ?></p></div></article><?php endfor; ?></div>
-        <div class="price-hero"><p class="eyebrow eyebrow--light"><?= e(t('owner.priceTitle')) ?></p><strong>300 FCFA</strong><div class="price-split"><span>150 FCFA<small><?= e($isEnglish ? 'You see their number' : 'Vous voyez son numéro') ?></small></span><span>150 FCFA<small><?= e($isEnglish ? 'They see yours' : 'Elle voit le vôtre') ?></small></span></div><p><?= e($isEnglish ? 'Free for people searching. Listing your space stays free.' : 'Gratuit pour la personne qui cherche. Publier votre annonce reste gratuit.') ?></p><div class="notice notice--peach"><?= icon('gift') ?> <?= e(t('owner.freeFirst')) ?></div></div>
-        <section class="detail-section"><h2><?= e(t('owner.groupTitle')) ?></h2><p><?= e(t('owner.groupHint')) ?></p><div class="pricing-table"><div><strong><?= e($isEnglish ? '1 to 4 people' : '1 à 4 personnes') ?></strong><span>300 FCFA / <?= e(t('labels.perPerson')) ?></span></div><div><strong><?= e($isEnglish ? '5 to 9 people' : '5 à 9 personnes') ?></strong><span><b>−50</b> 250 FCFA / <?= e(t('labels.perPerson')) ?></span></div><div><strong><?= e($isEnglish ? '10 or more' : '10 personnes et +') ?></strong><span><b>−100</b> 200 FCFA / <?= e(t('labels.perPerson')) ?></span></div></div><p class="section-intro"><?= e($isEnglish ? 'Example: 5 people = 1,250 FCFA instead of 1,500 FCFA.' : 'Exemple : 5 personnes = 1 250 FCFA au lieu de 1 500 FCFA.') ?></p><div class="notice notice--olive"><?= icon('shield-check') ?> <?= e(t('owner.groupGuarantee')) ?></div><p class="muted"><?= e(t('owner.paymentHint')) ?></p></section>
+        <div class="price-hero"><p class="eyebrow eyebrow--light"><?= e(t('owner.priceTitle')) ?></p><strong class="price-hero-statement"><?= e(t('billing.firstFree')) ?></strong><p><?= e($isEnglish ? 'Listing your space stays free.' : 'La publication de votre annonce reste gratuite.') ?></p></div>
+        <section class="detail-section"><h2><?= e(t('owner.groupTitle')) ?></h2><p><?= e(t('owner.groupHint')) ?></p><div class="pricing-table">
+            <div><strong><?= e($isEnglish ? '1 to ' . ($groupFiveStart - 1) . ' people' : '1 à ' . ($groupFiveStart - 1) . ' personnes') ?></strong><span><?= e(number_format((int) $billingIndividual['amount_per_person'], 0, ',', ' ')) ?> FCFA / <?= e(t('labels.perPerson')) ?></span></div>
+            <div><strong><?= e($isEnglish ? $groupFiveStart . ' to ' . ($groupTenStart - 1) . ' people' : $groupFiveStart . ' à ' . ($groupTenStart - 1) . ' personnes') ?></strong><span><?= e(number_format((int) $billingGroupFive['amount_per_person'], 0, ',', ' ')) ?> FCFA / <?= e(t('labels.perPerson')) ?></span></div>
+            <div><strong><?= e($isEnglish ? $groupTenStart . ' or more' : $groupTenStart . ' personnes et +') ?></strong><span><?= e(number_format((int) $billingGroupTen['amount_per_person'], 0, ',', ' ')) ?> FCFA / <?= e(t('labels.perPerson')) ?></span></div>
+        </div><p class="section-intro"><?= e(t('billing.freeFirstOnGroup')) ?></p><div class="notice notice--olive"><?= icon('shield-check') ?> <?= e(t('billing.refundNotice')) ?> · <?= weva_billing_refund_hours() ?> <?= e($isEnglish ? 'hours' : 'heures') ?></div><p class="muted"><?= e(t('billing.noProvider')) ?></p></section>
     </section>
 
 <?php elseif ($page === 'publish' || $page === 'publish-location' || $page === 'publish-details' || $page === 'publish-photos' || $page === 'publish-tour' || $page === 'publish-documents' || $page === 'photo-guide'): ?>
@@ -573,6 +603,14 @@ if ($listingFlashNotice !== null): ?>
     <?php
     $professionalPendingCount = count(array_filter($professionalRequests, static fn (array $request): bool => $request['status'] === 'pending'));
     $professionalAcceptedCount = count(array_filter($professionalRequests, static fn (array $request): bool => $request['status'] === 'accepted'));
+    $pendingByListing = [];
+    foreach ($professionalRequests as $pendingRequest) {
+        if ($pendingRequest['status'] === 'pending') {
+            $pendingByListing[(int) $pendingRequest['listing_id']][] = $pendingRequest;
+        }
+    }
+    $ownerRequestPricing = weva_billing_rules();
+    $currentManagerId = (int) $authUser['id'];
     ?>
     <section class="container page-section">
         <div class="page-heading page-heading--inline"><div><p class="eyebrow"><?= e(t('requestFlow.professionalTitle')) ?></p><h1><?= e(t('titles.owner-requests')) ?></h1></div><a class="text-link" href="<?= e(page_url('notifications')) ?>"><?= e(t('titles.notifications')) ?> · <?= $notificationUnreadCount ?></a></div>
@@ -583,6 +621,47 @@ if ($listingFlashNotice !== null): ?>
             <button type="button" data-request-tab="accepted"><?= e(t('labels.accepted')) ?> · <?= $professionalAcceptedCount ?></button>
             <button type="button" data-request-tab="done"><?= e(t('requests.done')) ?> · <?= count($professionalRequests) - $professionalPendingCount - $professionalAcceptedCount ?></button>
         </div>
+        <?php foreach ($pendingByListing as $groupListingId => $groupRequests):
+            $groupRequests = array_slice($groupRequests, 0, 100);
+            if (count($groupRequests) < 2) {
+                continue;
+            }
+            $groupBillingOwnerId = (int) $groupRequests[0]['billing_owner_id'];
+            $groupQuote = weva_billing_quote($groupListingId, $groupBillingOwnerId, count($groupRequests));
+            $viewerOwnsWallet = $groupBillingOwnerId === $currentManagerId;
+            $canAffordGroup = !$viewerOwnsWallet || $groupQuote['total_amount'] <= $groupQuote['balance_amount'];
+            $individualPricing = (int) $ownerRequestPricing['individual_contact']['amount_per_person'];
+            $groupFivePricing = (int) $ownerRequestPricing['group_5_to_9']['amount_per_person'];
+            $groupTenPricing = (int) $ownerRequestPricing['group_10_plus']['amount_per_person'];
+        ?>
+            <form class="bulk-accept-panel" method="post" action="<?= e(page_url('owner-requests')) ?>"
+                  data-bulk-accept
+                  data-individual-rate="<?= $individualPricing ?>"
+                  data-group-five-rate="<?= $groupFivePricing ?>"
+                  data-group-ten-rate="<?= $groupTenPricing ?>"
+                  data-group-five-start="<?= (int) $ownerRequestPricing['group_5_to_9']['min_people'] ?>"
+                  data-group-ten-start="<?= (int) $ownerRequestPricing['group_10_plus']['min_people'] ?>"
+                  data-first-free="<?= $groupQuote['first_contact_free'] ? '1' : '0' ?>"
+                  data-wallet-balance="<?= $viewerOwnsWallet ? (int) $groupQuote['balance_amount'] : '-1' ?>">
+                <?= auth_csrf_field() ?><input type="hidden" name="_request_action" value="accept_group">
+                <div class="bulk-accept-heading"><div><h2><?= e(t('billing.groupAcceptTitle')) ?></h2><p><?= e($groupRequests[0]['listing_title']) ?> · <?= e(t('billing.groupAcceptHint')) ?></p></div><span><?= icon('people-fill') ?></span></div>
+                <div class="bulk-request-options">
+                    <?php foreach ($groupRequests as $groupRequest): ?>
+                        <label><input type="checkbox" name="request_ids[]" value="<?= (int) $groupRequest['id'] ?>" data-bulk-request>
+                            <span><?= e($groupRequest['requester_name'] !== '' ? $groupRequest['requester_name'] : ($isEnglish ? 'WEVA member' : 'Membre WEVA')) ?></span>
+                            <small><?= e(weva_request_intent_label($groupRequest['intent'], $locale)) ?></small>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <div class="bulk-accept-footer">
+                    <div><span><?= e(t('billing.selectedCount')) ?>: <b data-bulk-count>0</b></span><strong><?= e(t('billing.selectedTotal')) ?>: <b data-bulk-total>0 FCFA</b></strong>
+                        <small><?= e($viewerOwnsWallet ? t('billing.walletBalance') . ': ' . weva_billing_format_balance((int) $groupQuote['balance_amount'], $locale) : t('billing.ownerPays')) ?></small>
+                    </div>
+                    <button class="button button--primary button--small" type="submit" data-bulk-submit disabled><?= e(t('billing.acceptSelected')) ?></button>
+                </div>
+                <p class="bulk-affordability" data-bulk-affordability <?= $canAffordGroup ? 'hidden' : '' ?>><?= e(t('billing.insufficient')) ?></p>
+            </form>
+        <?php endforeach; ?>
         <?php if ($professionalRequests === []): ?>
             <div class="empty-state"><span><?= icon('people') ?></span><p><?= e(t('requests.emptyForManager')) ?></p></div>
         <?php else: ?>
@@ -593,6 +672,16 @@ if ($listingFlashNotice !== null): ?>
                     $requestHistory = $requestHistoryByRequestId[$requestId] ?? [];
                     $requestLocation = trim((string) ($request['district'] ?? '') . ', ' . (string) ($request['city'] ?? ''), ', ');
                     $whatsappUrl = weva_request_whatsapp_url($request['requester_whatsapp_number'] ?? null);
+                     $requestQuote = $request['status'] === 'pending'
+                         ? weva_billing_quote((int) $request['listing_id'], (int) $request['billing_owner_id'], 1)
+                         : null;
+                     $managerOwnsRequestWallet = (int) $request['billing_owner_id'] === $currentManagerId;
+                     $requestCanBeAccepted = $requestQuote === null
+                         || !$managerOwnsRequestWallet
+                         || $requestQuote['total_amount'] <= $requestQuote['balance_amount'];
+                     $requestAcceptPrice = $requestQuote !== null && $requestQuote['first_contact_free']
+                         ? t('billing.firstFreeRate')
+                         : ($requestQuote !== null ? weva_billing_format_amount((int) $requestQuote['total_amount'], $locale) : '');
                     ?>
                     <article class="owner-request-card request-card" data-request-card data-request-status="<?= e($request['status']) ?>">
                         <span class="avatar"><?= e($request['requester_initials']) ?></span>
@@ -601,12 +690,13 @@ if ($listingFlashNotice !== null): ?>
                             <span><?= e($request['listing_title']) ?> · <?= e($requestLocation !== '' ? $requestLocation : ($isEnglish ? 'Cameroon' : 'Cameroun')) ?></span>
                             <small><?= e(weva_request_intent_label($request['intent'], $locale)) ?><?= weva_request_period_label($request['preferred_visit_period'], $locale) !== '' ? ' · ' . e(weva_request_period_label($request['preferred_visit_period'], $locale)) : '' ?> · <?= e($request['created_at']) ?></small>
                         </div>
-                        <span class="status-pill <?= $request['status'] === 'accepted' ? 'status-pill--accepted' : (in_array($request['status'], ['refused', 'cancelled'], true) ? 'status-pill--warning' : '') ?>"><?= e(weva_request_status_label($request['status'], $locale)) ?></span>
+                        <span class="status-pill <?= $request['status'] === 'accepted' ? 'status-pill--accepted' : (in_array($request['status'], ['refused', 'cancelled', 'expired'], true) ? 'status-pill--warning' : '') ?>"><?= e(weva_request_status_label($request['status'], $locale)) ?></span>
                         <?php if ($request['status'] === 'pending'): ?>
                             <div class="owner-request-actions">
-                                <form method="post" action="<?= e(page_url('owner-requests')) ?>"><?= auth_csrf_field() ?><input type="hidden" name="_request_action" value="accept"><input type="hidden" name="request_id" value="<?= $requestId ?>"><button class="button button--primary button--small" type="submit"><?= e(t('actions.accept')) ?></button></form>
+                                <form method="post" action="<?= e(page_url('owner-requests')) ?>"><?= auth_csrf_field() ?><input type="hidden" name="_request_action" value="accept"><input type="hidden" name="request_id" value="<?= $requestId ?>"><button class="button button--primary button--small" type="submit" <?= $requestCanBeAccepted ? '' : 'disabled' ?>><?= e(t('actions.accept')) ?> · <?= e($requestAcceptPrice) ?></button></form>
                                 <form method="post" action="<?= e(page_url('owner-requests')) ?>"><?= auth_csrf_field() ?><input type="hidden" name="_request_action" value="refuse"><input type="hidden" name="request_id" value="<?= $requestId ?>"><button class="button button--outline button--small" type="submit"><?= e(t('actions.refuse')) ?></button></form>
                             </div>
+                            <?php if ($requestQuote !== null && $requestQuote['first_contact_free']): ?><small class="muted"><?= e(t('billing.firstFree')) ?></small><?php elseif (!$requestCanBeAccepted): ?><small class="muted"><?= e(t('billing.insufficient')) ?></small><?php elseif (!$managerOwnsRequestWallet && $requestQuote !== null && $requestQuote['total_amount'] > 0): ?><small class="muted"><?= e(t('billing.ownerPays')) ?></small><?php endif; ?>
                         <?php elseif ($request['status'] === 'accepted' && $request['phone_shared_at'] === null): ?>
                             <p class="muted"><?= e(t('requestFlow.numberWaiting')) ?></p>
                         <?php elseif ($request['phone_shared_at'] !== null): ?>
@@ -640,7 +730,29 @@ if ($listingFlashNotice !== null): ?>
     </section>
 
 <?php elseif ($page === 'wallet'): ?>
-    <section class="container page-section narrow-page"><div class="page-heading"><p class="eyebrow"><?= e($isEnglish ? 'PAYMENTS AND CONTACTS' : 'PAIEMENTS ET CONTACTS') ?></p><h1><?= e(t('titles.wallet')) ?></h1></div><div class="wallet-card"><span><?= e(t('settings.wallet')) ?></span><strong>300 FCFA</strong><p><?= e(t('settings.balance')) ?></p><a class="button button--peach" href="<?= e(page_url('pricing')) ?>"><?= e(t('nav.pricing')) ?></a></div><section class="detail-section"><h2><?= e($isEnglish ? 'Transaction history' : 'Historique des transactions') ?></h2><?php foreach (($isEnglish ? ['First accepted contact · Free|Today · 09:15|0 FCFA', 'Contact refund|Sunday · 16:22|+300 FCFA', 'Accepted contact|October 20 · 12:40|−300 FCFA'] : ['Premier contact accepté · Offert|Aujourd’hui · 09:15|0 FCFA', 'Remboursement de contact|Dimanche · 16:22|+300 FCFA', 'Contact accepté|20 octobre · 12:40|−300 FCFA']) as $entry): [$label, $when, $amount] = explode('|', $entry); ?><div class="transaction-row"><div><strong><?= e($label) ?></strong><small><?= e($when) ?></small></div><b><?= e($amount) ?></b></div><?php endforeach; ?></section></section>
+    <section class="container page-section narrow-page">
+        <div class="page-heading"><p class="eyebrow"><?= e($isEnglish ? 'WEVA CREDIT' : 'CRÉDIT WEVA') ?></p><h1><?= e(t('titles.wallet')) ?></h1></div>
+        <div class="wallet-card"><span><?= e(t('billing.walletBalance')) ?></span><strong><?= e(weva_billing_format_balance($walletBalance, $locale)) ?></strong><p><?= e(t('settings.balance')) ?></p><a class="button button--peach" href="<?= e(page_url('pricing')) ?>"><?= e(t('nav.pricing')) ?></a></div>
+        <div class="notice notice--soft"><?= icon('info-circle') ?> <span><?= e(t('billing.noProvider')) ?></span></div>
+        <section class="detail-section"><h2><?= e($isEnglish ? 'Transaction history' : 'Historique des transactions') ?></h2>
+            <?php if ($walletTransactions === []): ?><div class="empty-state"><p><?= e(t('billing.emptyTransactions')) ?></p></div>
+            <?php else: foreach ($walletTransactions as $transaction):
+                $transactionLabel = match ($transaction['transaction_type']) {
+                    'contact_free' => t('billing.transactionFree'),
+                    'contact_charge' => t('billing.transactionCharge'),
+                    'refund' => t('billing.transactionRefund'),
+                    default => $isEnglish ? 'Wallet transaction' : 'Opération du portefeuille',
+                };
+            ?>
+                <div class="transaction-row">
+                    <div><strong><?= e($transactionLabel) ?></strong>
+                        <small><?php if (!empty($transaction['listing_title'])): ?><?= e(t('billing.listingLabel')) ?> · <?= e($transaction['listing_title']) ?> · <?php endif; ?><?= e($transaction['created_at']) ?></small>
+                        <small><?= e(t('billing.balanceAfter')) ?>: <?= e(weva_billing_format_balance((int) $transaction['balance_after'], $locale)) ?></small>
+                    </div><b class="<?= (int) $transaction['amount'] < 0 ? 'transaction-amount--debit' : 'transaction-amount--credit' ?>"><?= e(weva_billing_format_amount((int) $transaction['amount'], $locale)) ?></b>
+                </div>
+            <?php endforeach; endif; ?>
+        </section>
+    </section>
 
 <?php elseif ($page === 'profile'): ?>
     <section class="container page-section profile-page">
@@ -695,7 +807,7 @@ if ($listingFlashNotice !== null): ?>
         <section class="settings-group"><h2><?= e(t('settings.coordinates')) ?></h2><div class="settings-row"><div><strong><?= e(t('auth.phone')) ?></strong><span><?= e($authUser['phone_e164'] ?: ($isEnglish ? 'Not provided' : 'Non renseigné')) ?></span></div></div><div class="settings-row"><div><strong><?= e(t('auth.email')) ?></strong><span><?= e($authUser['email'] ?: ($isEnglish ? 'Not provided' : 'Non renseigné')) ?></span></div></div><div class="settings-row"><div><strong><?= e(t('auth.password')) ?></strong><span><?= e($isEnglish ? 'Reset it using a secure link.' : 'Réinitialisez-le avec un lien sécurisé.') ?></span></div><a class="text-link" href="<?= e(page_url('forgot-password')) ?>"><?= e($isEnglish ? 'Reset password' : 'Réinitialiser') ?></a></div></section>
         <?php if ($isProfessional): ?>
         <section class="settings-group"><h2><?= e(t('settings.verification')) ?></h2><div class="settings-row"><div><strong><?= e($isEnglish ? 'Identity' : 'Identité') ?></strong><span><?= e($isEnglish ? 'Verification status will appear here.' : 'Le statut de vérification apparaîtra ici.') ?></span></div><span class="status-pill"><?= e(t('labels.pending')) ?></span></div><div class="settings-row"><div><strong><?= e(t('settings.documents')) ?></strong><span><?= e($isEnglish ? 'Property documents' : 'Justificatifs des biens') ?></span></div><a class="button button--soft button--small" href="<?= e(page_url('publish-documents')) ?>"><?= e(t('actions.addDocument')) ?></a></div></section>
-        <section class="settings-group"><h2><?= e(t('settings.payments')) ?></h2><div class="wallet-summary"><div><strong><?= e(t('settings.wallet')) ?></strong><span>300 FCFA</span><small><?= e(t('settings.balance')) ?></small></div><a class="text-link" href="<?= e(page_url('pricing')) ?>"><?= e(t('nav.pricing')) ?></a></div><div class="settings-row"><div><strong><?= e(t('settings.paymentMethods')) ?></strong><span><?= e($isEnglish ? 'No payment method connected.' : 'Aucun moyen de paiement connecté.') ?></span></div></div><div class="settings-row"><div><strong><?= e(t('settings.history')) ?></strong><span><?= e($isEnglish ? 'No transactions yet.' : 'Aucune transaction pour le moment.') ?></span></div><a class="text-link" href="<?= e(page_url('wallet')) ?>"><?= e($isEnglish ? 'View' : 'Voir') ?></a></div></section>
+         <section class="settings-group"><h2><?= e(t('settings.payments')) ?></h2><div class="wallet-summary"><div><strong><?= e(t('settings.wallet')) ?></strong><span><?= e(weva_billing_format_balance($walletBalance, $locale)) ?></span><small><?= e(t('settings.balance')) ?></small></div><a class="text-link" href="<?= e(page_url('wallet')) ?>"><?= e($isEnglish ? 'Open wallet' : 'Ouvrir le portefeuille') ?></a></div><div class="settings-row"><div><strong><?= e(t('settings.paymentMethods')) ?></strong><span><?= e(t('billing.noProvider')) ?></span></div></div><div class="settings-row"><div><strong><?= e(t('settings.history')) ?></strong><span><?= e($walletTransactions === [] ? t('billing.emptyTransactions') : ($isEnglish ? 'Available in your WEVA wallet.' : 'Disponible dans votre portefeuille WEVA.')) ?></span></div><a class="text-link" href="<?= e(page_url('wallet')) ?>"><?= e($isEnglish ? 'View' : 'Voir') ?></a></div></section>
         <?php endif; ?>
         <section class="settings-group"><h2><?= e($isEnglish ? 'NOTIFICATIONS' : 'NOTIFICATIONS') ?></h2><?php foreach (($isEnglish ? ['New interested people|When someone shows interest', 'Shared numbers|When a contact shares their number', 'Availability reminders|Every 7 days per listing', 'Offers and discounts|Group discounts and promotions', 'Receive by SMS too|Helpful if you rarely open the app'] : ['Nouvelles personnes intéressées|Dès que quelqu’un se dit intéressé', 'Numéros partagés|Quand un contact partage son numéro', 'Rappels de disponibilité|Tous les 7 jours par annonce', 'Offres et remises|Remises de groupe, promotions', 'Recevoir aussi par SMS|Utile si vous ouvrez peu l’appli']) as $row): [$title, $desc] = explode('|', $row); ?><div class="settings-row"><div><strong><?= e($title) ?></strong><span><?= e($desc) ?></span></div><button class="switch-control is-on" type="button" role="switch" aria-checked="true" data-switch></button></div><?php endforeach; ?></section>
         <section class="settings-group"><h2><?= e(t('settings.language')) ?></h2><div class="language-choices"><a href="<?= e(switch_language_url('fr')) ?>" class="<?= $locale === 'fr' ? 'is-current' : '' ?>">Français</a><a href="<?= e(switch_language_url('en')) ?>" class="<?= $locale === 'en' ? 'is-current' : '' ?>">English</a></div></section>
@@ -709,10 +821,10 @@ if ($listingFlashNotice !== null): ?>
     <?php require __DIR__ . '/listing-delete.php'; ?>
 
 <?php elseif ($page === 'accept-first'): ?>
-    <section class="container page-section narrow-page"><a class="back-link" href="<?= e(page_url('dashboard')) ?>"><?= icon('arrow-left') ?> <?= e($isEnglish ? 'Your spaces' : 'Vos espaces') ?></a><div class="bottom-sheet-demo"><span class="sheet-grabber"></span><span class="notification-icon notification-icon--peach"><?= icon('gift') ?></span><h1><?= e(t('owner.firstOffer')) ?></h1><p><?= e(t('owner.acceptFirstCopy')) ?></p><div class="request-property"><span class="avatar">AT</span><div><strong>Arnaud T.</strong><span><?= e(t('titles.listing')) ?> · <?= e(t('labels.weekend')) ?></span></div></div><div class="price-line"><span><?= e($isEnglish ? 'This contact' : 'Ce contact') ?></span><strong><s>300 FCFA</s> <b>0 FCFA</b></strong></div><p class="muted"><?= e(t('owner.priceLine')) ?> <a href="<?= e(page_url('pricing')) ?>"><?= e(t('nav.pricing')) ?></a></p><button class="button button--primary button--full" type="button" data-toast="<?= e($isEnglish ? 'First contact accepted for free in this demo.' : 'Premier contact accepté gratuitement dans cette démonstration.') ?>"><?= e($isEnglish ? 'Accept for free' : 'Accepter gratuitement') ?></button><a class="text-link centered-link" href="<?= e(page_url('dashboard')) ?>"><?= e(t('actions.later')) ?></a></div></section>
+    <section class="container page-section narrow-page"><div class="notice notice--soft"><?= e($isEnglish ? 'Accept real requests from your professional request list.' : 'Acceptez les demandes réelles depuis votre liste professionnelle.') ?></div><a class="button button--primary button--full" href="<?= e(page_url('owner-requests')) ?>"><?= e(t('actions.seeRequests')) ?></a></section>
 
 <?php elseif ($page === 'accept-single'): ?>
-    <section class="container page-section narrow-page"><a class="back-link" href="<?= e(page_url('owner-requests')) ?>"><?= icon('arrow-left') ?> <?= e($isEnglish ? 'Your spaces' : 'Vos espaces') ?></a><div class="page-heading"><p class="eyebrow"><?= e($isEnglish ? 'NEW INTEREST' : 'NOUVEL INTÉRÊT') ?></p><h1><?= e(t('titles.accept-single')) ?></h1></div><div class="request-card"><div class="request-property"><span class="avatar">SN</span><div><strong>Sandrine N.</strong><span><?= e($isEnglish ? 'Street-level shop, Akwa' : 'Boutique au rez-de-chaussée, Akwa') ?> · <?= e(t('labels.week')) ?></span></div></div></div><div class="pricing-breakdown"><div><span><?= e(t('owner.acceptSingleHint')) ?></span><strong>150 FCFA</strong></div><div><span><?= e(t('owner.sheSees')) ?></span><strong>150 FCFA</strong></div><div class="cost-total"><span><?= e(t('owner.total')) ?></span><strong>300 FCFA</strong></div></div><h2><?= e($isEnglish ? 'Pay with' : 'Payer avec') ?></h2><div class="payment-options"><label class="payment-option is-selected"><input type="radio" name="pay" checked><span class="payment-logo">W</span><span><strong>Crédit Weva</strong><small><?= e(t('owner.walletAvailable')) ?></small></span></label><label class="payment-option"><input type="radio" name="pay"><span class="payment-logo payment-logo--mtn">MTN</span><span><strong>MTN Mobile Money</strong><small>•• 12</small></span></label><label class="payment-option"><input type="radio" name="pay"><span class="payment-logo payment-logo--orange">OM</span><span><strong>Orange Money</strong><small><?= e($isEnglish ? 'Add a number' : 'Ajouter un numéro') ?></small></span></label></div><div class="notice notice--olive"><?= icon('shield-check') ?> <?= e(t('owner.refund')) ?></div><p class="muted"><?= e(t('owner.groupHint')) ?></p><button class="button button--primary button--full" type="button" data-toast="<?= e($isEnglish ? 'Accept and payment preview.' : 'Aperçu de l’acceptation et du paiement.') ?>"><?= e($isEnglish ? 'Accept · pay with my credit' : 'Accepter · payer avec mon crédit') ?></button><a class="text-link centered-link" href="<?= e(page_url('owner-requests')) ?>"><?= e(t('actions.refuse')) ?></a></section>
+    <section class="container page-section narrow-page"><div class="notice notice--soft"><?= e(t('billing.noProvider')) ?></div><a class="button button--primary button--full" href="<?= e(page_url('owner-requests')) ?>"><?= e(t('actions.seeRequests')) ?></a></section>
 
 <?php elseif ($page === 'accept-group'): ?>
     <section class="container page-section narrow-page"><div class="notice notice--soft"><?= e($isEnglish ? 'Accept or decline each live request from your request list.' : 'Acceptez ou refusez chaque demande depuis votre liste réelle.') ?></div><a class="button button--primary button--full" href="<?= e(page_url('owner-requests')) ?>"><?= e(t('actions.seeRequests')) ?></a></section>
@@ -724,7 +836,7 @@ if ($listingFlashNotice !== null): ?>
     <section class="container page-section narrow-page"><div class="page-heading"><p class="eyebrow"><?= e($isEnglish ? 'WEVA TRUST' : 'CONFIANCE WEVA') ?></p><h1><?= e(t('titles.help')) ?></h1><p><?= e(t('home.trustText')) ?></p></div><div class="process-list"><article><span class="process-number"><?= icon('person-check') ?></span><div><strong><?= e($isEnglish ? 'People are checked' : 'Les personnes sont vérifiées') ?></strong><p><?= e($isEnglish ? 'Phone and identity checks help build confidence between members.' : 'La vérification du téléphone et de l’identité renforce la confiance entre membres.') ?></p></div></article><article><span class="process-number"><?= icon('house-check') ?></span><div><strong><?= e($isEnglish ? 'Property documents are reviewed' : 'Les justificatifs des biens sont examinés') ?></strong><p><?= e($isEnglish ? 'Only listings reviewed by WEVA receive the verified property badge.' : 'Seules les annonces validées par WEVA reçoivent le badge « Bien vérifié ».') ?></p></div></article><article><span class="process-number"><?= icon('chat-square-text') ?></span><div><strong><?= e($isEnglish ? 'No internal messaging' : 'Pas de messagerie interne') ?></strong><p><?= e($isEnglish ? 'Weva uses clear request states. Phone numbers stay private until shared by both sides.' : 'Weva utilise des statuts clairs. Les numéros restent privés jusqu’à leur partage volontaire.') ?></p></div></article><article><span class="process-number"><?= icon('shield-lock') ?></span><div><strong><?= e($isEnglish ? 'Visit before you pay' : 'Visitez avant de payer') ?></strong><p><?= e(t('listing.noPay')) ?></p></div></article></div><a class="button button--primary button--full" href="<?= e(page_url('explore')) ?>"><?= e(t('actions.exploreSpaces')) ?></a></section>
 
 <?php elseif ($page === 'contact-flow'): ?>
-    <section class="container page-section flow-page"><div class="page-heading"><p class="eyebrow"><?= e($isEnglish ? 'A SIMPLE, PRIVATE INTRODUCTION' : 'UNE MISE EN RELATION SIMPLE ET PRIVÉE') ?></p><h1><?= e(t('titles.contact-flow')) ?></h1><p><?= e($isEnglish ? 'A clear request, a choice on each side and no messages stored on Weva.' : 'Une demande claire, un choix de chaque côté et aucun message conservé sur Weva.') ?></p></div><div class="flow-lanes"><section class="flow-lane"><h2><?= e($isEnglish ? 'RENTER · ARNAUD' : 'CHERCHEUR · ARNAUD') ?></h2><div class="flow-step"><?= icon('heart') ?><strong><?= e(t('actions.interested')) ?></strong><small><?= e($isEnglish ? 'Chooses a visit and a time' : 'Choisit la visite et le moment') ?></small></div><div class="flow-arrow">↓</div><div class="flow-step"><?= icon('bell') ?><strong><?= e($isEnglish ? 'Request accepted?' : 'Demande acceptée ?') ?></strong><small><?= e($isEnglish ? 'Mireille asks for his number' : 'Mireille demande son numéro') ?></small></div><div class="flow-branches"><div><?= icon('telephone') ?><strong><?= e($isEnglish ? 'Shares it' : 'Le partage') ?></strong><small><?= e($isEnglish ? 'Both numbers are revealed' : 'Les deux numéros sont visibles') ?></small></div><div><?= icon('hourglass-split') ?><strong><?= e($isEnglish ? 'No reply in 48h' : 'Pas de réponse sous 48 h') ?></strong><small><?= e($isEnglish ? 'Owner gets credit back' : 'Crédit rendu au propriétaire') ?></small></div></div><div class="flow-step flow-step--whatsapp"><?= icon('whatsapp') ?><strong><?= e(t('actions.whatsapp')) ?></strong><small><?= e($isEnglish ? 'A prepared message opens in WhatsApp' : 'Un message prêt s’ouvre dans WhatsApp') ?></small></div></section><section class="flow-lane"><h2><?= e($isEnglish ? 'OWNER · MIREILLE' : 'PROPRIÉTAIRE · MIREILLE') ?></h2><div class="flow-step"><?= icon('bell') ?><strong><?= e($isEnglish ? 'New interest notification' : 'Notification de nouvel intérêt') ?></strong><small><?= e($isEnglish ? 'Visit preference and verification badges' : 'Préférence de visite et badges de vérification') ?></small></div><div class="flow-arrow">↓</div><div class="flow-step"><strong><?= e($isEnglish ? 'Accept or decline' : 'Accepter ou refuser') ?></strong><small><?= e($isEnglish ? 'Declining is always free' : 'Refuser est toujours gratuit') ?></small></div><div class="flow-branches"><div><strong>0 FCFA</strong><small><?= e($isEnglish ? 'First accepted contact' : 'Premier contact accepté') ?></small></div><div><strong>300 FCFA</strong><small><?= e($isEnglish ? 'Then, less for groups' : 'Puis, moins cher en groupe') ?></small></div></div><div class="flow-step flow-step--whatsapp"><?= icon('telephone') ?><strong><?= e($isEnglish ? 'Number shared' : 'Numéro partagé') ?></strong><small><?= e($isEnglish ? 'Owner contacts renter directly' : 'Le propriétaire contacte directement') ?></small></div></section></div><div class="notice notice--olive flow-footnote"><?= icon('shield-check') ?> <?= e($isEnglish ? 'Every WEVA step updates a notification and request status. No private message is stored.' : 'Chaque étape WEVA met à jour une notification et le statut de la demande. Aucun message privé n’est conservé.') ?></div></section>
+    <section class="container page-section narrow-page"><div class="notice notice--soft"><?= e($isEnglish ? 'Contact requests and their current status are managed in your request list.' : 'Les demandes de contact et leur statut se gèrent depuis votre liste de demandes.') ?></div><a class="button button--primary button--full" href="<?= e(page_url('owner-requests')) ?>"><?= e(t('actions.seeRequests')) ?></a><a class="text-link centered-link" href="<?= e(page_url('pricing')) ?>"><?= e(t('nav.pricing')) ?></a></section>
 
 <?php else: ?>
     <section class="container page-section"><div class="empty-state"><span><?= icon('house-heart') ?></span><h1><?= e($pageHeading) ?></h1><p><?= e(t('home.ctaText')) ?></p><a class="button button--primary" href="<?= e(page_url('home')) ?>"><?= e(t('nav.home')) ?></a></div></section>

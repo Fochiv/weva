@@ -8,6 +8,8 @@ final class WevaRequestActionException extends RuntimeException
 {
 }
 
+require_once __DIR__ . '/billing.php';
+
 function weva_request_notification_copy(string $type): array
 {
     $copy = [
@@ -30,6 +32,14 @@ function weva_request_notification_copy(string $type): array
         'phone_shared' => [
             'fr' => ['Numéro WhatsApp partagé', 'La personne a choisi de partager son numéro pour organiser la suite.'],
             'en' => ['WhatsApp number shared', 'The person chose to share their number to arrange next steps.'],
+        ],
+        'request_refunded' => [
+            'fr' => ['Crédit remboursé', 'Le numéro n’a pas été partagé dans le délai prévu. Le crédit a été recrédité au portefeuille du propriétaire.'],
+            'en' => ['Credit refunded', 'The number was not shared before the deadline. The credit was returned to the listing owner’s wallet.'],
+        ],
+        'request_expired' => [
+            'fr' => ['Demande expirée', 'Le délai de partage du numéro est écoulé. Vous pouvez envoyer une nouvelle demande si vous le souhaitez.'],
+            'en' => ['Request expired', 'The number-sharing window has ended. You can send a new request if you wish.'],
         ],
     ];
 
@@ -107,6 +117,7 @@ function weva_request_status_label(string $status, string $locale): string
         'accepted' => 'accepted',
         'refused' => 'refused',
         'cancelled' => 'cancelled',
+        'expired' => 'expired',
         default => 'pending',
     };
     return t('labels.' . $key);
@@ -143,10 +154,14 @@ function weva_request_history_label(array $event, string $locale): string
     if ($note === 'phone_shared') {
         return $locale === 'en' ? 'Number shared' : 'Numéro partagé';
     }
+    if ($note === 'refund_auto') {
+        return $locale === 'en' ? 'Credit refunded' : 'Crédit remboursé';
+    }
     return match ($status) {
         'accepted' => $locale === 'en' ? 'Accepted' : 'Acceptée',
         'refused' => $locale === 'en' ? 'Declined' : 'Refusée',
         'cancelled' => $locale === 'en' ? 'Cancelled' : 'Annulée',
+        'expired' => $locale === 'en' ? 'Expired' : 'Expirée',
         default => $locale === 'en' ? 'Updated' : 'Mise à jour',
     };
 }
@@ -244,6 +259,10 @@ function weva_request_update_status(int $requestId, int $managerId, string $next
 {
     if (!in_array($nextStatus, ['accepted', 'refused'], true)) {
         throw new WevaRequestActionException('request_invalid');
+    }
+    if ($nextStatus === 'accepted') {
+        weva_billing_accept_requests([$requestId], $managerId);
+        return;
     }
 
     $pdo = weva_db();
@@ -385,7 +404,7 @@ function weva_request_list_for_user(int $userId): array
 {
     $statement = weva_db()->prepare(
         'SELECT r.id, r.listing_id, r.intent, r.preferred_visit_period, r.status,
-                r.accepted_at, r.phone_shared_at, r.cancelled_at, r.created_at, r.updated_at,
+                r.accepted_at, r.phone_shared_at, r.expires_at, r.cancelled_at, r.created_at, r.updated_at,
                 l.title AS listing_title, l.status AS listing_status, l.availability_status,
                 agent.id AS listing_agent_id,
                 loc.city, loc.district,
@@ -440,7 +459,8 @@ function weva_request_list_for_manager(int $managerId): array
     $statement = weva_db()->prepare(
         'SELECT r.id, r.listing_id, r.requester_user_id, r.intent, r.preferred_visit_period,
                 r.status, r.accepted_at, r.phone_shared_at, r.cancelled_at, r.created_at, r.updated_at,
-                l.title AS listing_title, l.availability_status, loc.city, loc.district,
+                l.title AS listing_title, l.owner_user_id AS billing_owner_id,
+                l.availability_status, loc.city, loc.district,
                 requester_profile.first_name AS requester_first_name,
                 requester_profile.last_name AS requester_last_name,
                 requester_profile.display_name AS requester_display_name,
@@ -473,6 +493,40 @@ function weva_request_list_for_manager(int $managerId): array
         if ($request['requester_initials'] === '') {
             $request['requester_initials'] = 'W';
         }
+    }
+    unset($request);
+    return $requests;
+}
+
+function weva_request_admin_list(int $limit = 100): array
+{
+    $limit = max(1, min($limit, 250));
+    $statement = weva_db()->query(
+        'SELECT r.id, r.requester_user_id, r.status, r.accepted_at, r.phone_shared_at,
+                r.expires_at, r.created_at, l.title AS listing_title,
+                requester_profile.display_name AS requester_display_name,
+                requester_profile.first_name AS requester_first_name,
+                requester_profile.last_name AS requester_last_name,
+                owner_profile.display_name AS owner_display_name,
+                owner_profile.first_name AS owner_first_name,
+                owner_profile.last_name AS owner_last_name,
+                COALESCE((SELECT SUM(-wt.amount) FROM wallet_transactions wt
+                          WHERE wt.request_id = r.id AND wt.transaction_type = \'contact_charge\'), 0) AS charged_amount,
+                COALESCE((SELECT SUM(wt.amount) FROM wallet_transactions wt
+                          WHERE wt.request_id = r.id AND wt.transaction_type = \'refund\'), 0) AS refunded_amount
+         FROM requests r
+         INNER JOIN listings l ON l.id = r.listing_id
+         LEFT JOIN user_profiles requester_profile ON requester_profile.user_id = r.requester_user_id
+         LEFT JOIN user_profiles owner_profile ON owner_profile.user_id = l.owner_user_id
+         ORDER BY r.created_at DESC, r.id DESC
+         LIMIT ' . $limit
+    );
+    $requests = $statement->fetchAll();
+    foreach ($requests as &$request) {
+        $request['requester_name'] = trim((string) ($request['requester_display_name'] ?? ''))
+            ?: trim((string) ($request['requester_first_name'] ?? '') . ' ' . (string) ($request['requester_last_name'] ?? ''));
+        $request['owner_name'] = trim((string) ($request['owner_display_name'] ?? ''))
+            ?: trim((string) ($request['owner_first_name'] ?? '') . ' ' . (string) ($request['owner_last_name'] ?? ''));
     }
     unset($request);
     return $requests;
@@ -584,11 +638,26 @@ function weva_request_handle_post(string $page, string $locale, ?array $user): v
                 break;
 
             case 'accept':
+            case 'accept_group':
             case 'refuse':
                 if (!in_array($page, ['owner-requests', 'dashboard', 'agent-dashboard'], true)
                     || !in_array($role, ['owner', 'agent'], true)
                 ) {
                     throw new WevaRequestActionException('request_forbidden');
+                }
+                if ($action === 'accept_group') {
+                    if ($page !== 'owner-requests' || !is_array($_POST['request_ids'] ?? null)) {
+                        throw new WevaRequestActionException('request_forbidden');
+                    }
+                    $requestIds = $_POST['request_ids'];
+                    if (count($requestIds) < 2) {
+                        throw new WevaRequestActionException('request_invalid');
+                    }
+                    weva_billing_accept_requests($requestIds, $userId);
+                    auth_flash_set('request_group_accepted');
+                    $redirectPage = 'owner-requests';
+                    $redirectQuery = [];
+                    break;
                 }
                 $requestId = filter_var($_POST['request_id'] ?? null, FILTER_VALIDATE_INT);
                 if ($requestId === false || $requestId === null || $requestId < 1) {
